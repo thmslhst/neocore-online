@@ -1,9 +1,6 @@
-import { FrameLayer } from '../FrameLayer'
-
 export function Hero() {
   return (
     <section className="panel" id="hero" data-prog="0" data-screen-label="Accueil">
-      <FrameLayer />
       <div className="wrap">
         <div className="hero-center">
           <h1 className="display h-xl hero-title reveal d1">

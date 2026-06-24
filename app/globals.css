@@ -274,19 +274,6 @@ body {
 .nav-links a:hover { color: var(--fg-strong); }
 .nav-links a:hover::after { right: 0; }
 
-/* ---------- cadre acid (SVG généré en JS) ---------- */
-.frame-layer {
-  position: absolute;
-  inset: clamp(56px, 9vh, 92px) clamp(10px, 2vw, 34px) clamp(12px, 2.5vh, 30px);
-  pointer-events: none;
-}
-.frame-layer svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.frame-layer path {
-  fill: color-mix(in srgb, var(--fg) 2.5%, transparent);
-  stroke: var(--hair);
-  stroke-width: 1.2;
-  vector-effect: non-scaling-stroke;
-}
 
 /* ---------- hero ---------- */
 #hero.panel { padding-bottom: clamp(80px, 12vh, 150px); }
@@ -692,7 +679,6 @@ body[data-mode="light"] {
 }
 body[data-mode="light"] .project .visual { background: rgba(255,255,255,.34); }
 body[data-mode="light"] .news .field { background: var(--grey-fill); }
-body[data-mode="light"] .frame-layer path { fill: rgba(255,255,255,.16); }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1080px) {
@@ -706,5 +692,4 @@ body[data-mode="light"] .frame-layer path { fill: rgba(255,255,255,.16); }
   .nav-links a { font-size: 10.5px; letter-spacing: .18em; }
   .archive-head { flex-direction: column; align-items: flex-start; }
   .footer { flex-direction: column; align-items: center; }
-  .frame-layer { inset: clamp(56px, 9vh, 92px) 8px 10px; }
 }
