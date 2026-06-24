@@ -65,6 +65,11 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const spark = new SparkRenderer({ renderer } as any)
+  // Disable Spark's auto-update so we control when generate() runs.
+  // With autoUpdate=true, Spark skips generate() when the camera hasn't moved,
+  // which means worldModifier uniforms (lens distortion) would never apply on a
+  // static camera. We call spark.update() manually every frame instead.
+  spark.autoUpdate = false
   scene.add(spark as unknown as THREE.Object3D)
 
   const rig = new THREE.Group()
@@ -106,15 +111,14 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     catch (e) { console.warn('splat lens non appliquée:', e) }
   }
 
-  let lastActive = performance.now()
-  function wake() { lastActive = performance.now() }
+  let paused = document.hidden
+  document.addEventListener('visibilitychange', () => { paused = document.hidden })
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight
     renderer.setSize(w, h, false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
-    wake()
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -149,7 +153,6 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     mesh.position.copy(negCenter)
     rig.add(mesh)
     applyLens(mesh)
-    wake()
   }
 
   function buildLite(density: number) {
@@ -194,9 +197,8 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
       -(e.clientY / window.innerHeight) * 2 + 1
     )
     lensTarget = 1
-    wake()
   }, { passive: true })
-  document.addEventListener('mouseleave', () => { lensTarget = 0; wake() })
+  document.addEventListener('mouseleave', () => { lensTarget = 0 })
 
   const dbg = new URLSearchParams(location.search).get('railp')
   let lockT: number | null = dbg != null ? parseFloat(dbg) || 0 : null
@@ -216,13 +218,10 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
 
   function frame(now: number) {
     requestAnimationFrame(frame)
+    if (paused) return
 
     const t = lockT != null ? lockT : target
     if (cur < 0) cur = t
-    const moving = Math.abs(t - cur) > 0.00035
-    if (moving) wake()
-    if (lensAmt > 0.002 || Math.abs(lensTarget - lensAmt) > 0.002) wake()
-    if (now - lastActive > 800 && now - readyAt > 2400) return
 
     cur += (t - cur) * (reduce ? 1 : 0.065)
     applyView(cur, now)
@@ -231,23 +230,25 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     lensU.strength.value = DISTORT_STRENGTH
     lensU.radius.value = 1.6 + DISTORT_RADIUS * 1.3
     lensU.amt.value = lensAmt
-    if (mouseNDC && lensAmt > 0.001) {
+    if (mouseNDC) {
       camera.updateMatrixWorld()
       _mray.set(mouseNDC.x, mouseNDC.y, 0.5).unproject(camera)
       lensU.origin.value.copy(camera.position)
       lensU.dir.value.copy(_mray.sub(camera.position).normalize())
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ;(spark as any).update({ scene, camera })
     renderer.render(scene, camera)
   }
   requestAnimationFrame(frame)
 
   window.__rail = {
     RAIL, rig, camera, lens: lensU,
-    rebuild() { curves = buildCurves(); wake() },
-    set(patch: Partial<typeof RAIL>) { Object.assign(RAIL, patch); curves = buildCurves(); wake() },
-    lock(v: number) { lockT = v; wake() },
-    renderAt(t: number) { cur = t; applyView(t, null); renderer.render(scene, camera); wake() },
+    rebuild() { curves = buildCurves() },
+    set(patch: Partial<typeof RAIL>) { Object.assign(RAIL, patch); curves = buildCurves() },
+    lock(v: number) { lockT = v },
+    renderAt(t: number) { cur = t; applyView(t, null); renderer.render(scene, camera) },
   }
 }
 
