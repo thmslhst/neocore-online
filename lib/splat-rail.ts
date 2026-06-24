@@ -1,0 +1,259 @@
+import * as THREE from 'three'
+import { SparkRenderer, SplatMesh, PackedSplats, dyno } from '@sparkjsdev/spark'
+
+const SPLAT_URL = '/uploads/splat_web_balanced.sog'
+
+const DENSITY = 0.6
+const DISTORT_STRENGTH = 0.6
+const DISTORT_RADIUS = 1.0
+
+const NORM = 10
+const RAIL = {
+  cam: [
+    [0.0, 2.0, 11.0],
+    [6.5, 2.4, 6.5],
+    [9.5, 4.2, -1.5],
+    [3.0, 1.5, -8.5],
+    [-5.5, 5.2, 9.5],
+  ],
+  look: [
+    [0, 0.4, 0],
+    [0, 0.6, 0],
+    [-0.5, 0.8, 0],
+    [0, 0.5, 0],
+    [0, 0.2, 0],
+  ],
+  opacity: [1.0, 0.7, 0.65, 0.8, 0.95],
+  fov: 50,
+}
+
+function buildCurves() {
+  const v = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2])
+  return {
+    cam: new THREE.CatmullRomCurve3(RAIL.cam.map(v), false, 'centripetal', 0.5),
+    look: new THREE.CatmullRomCurve3(RAIL.look.map(v), false, 'centripetal', 0.5),
+  }
+}
+
+function lerpKeys(keys: number[], t: number): number {
+  const n = keys.length - 1
+  const x = Math.min(Math.max(t, 0), 1) * n
+  const i = Math.min(Math.floor(x), n - 1)
+  const f = x - i
+  return keys[i] + (keys[i + 1] - keys[i]) * f
+}
+
+export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
+  let renderer: THREE.WebGLRenderer
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true,
+    })
+  } catch {
+    canvas.remove()
+    return
+  }
+  renderer.setClearColor(0x000000, 0)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
+
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(RAIL.fov, 1, 0.05, 400)
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const spark = new SparkRenderer({ renderer } as any)
+  scene.add(spark as unknown as THREE.Object3D)
+
+  const rig = new THREE.Group()
+  scene.add(rig)
+
+  /* ---------- lentille de distorsion du scan ---------- */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const Gsplat = { type: 'Gsplat' } as any
+  const lensU = {
+    origin:   dyno.dynoVec3(new THREE.Vector3()),
+    dir:      dyno.dynoVec3(new THREE.Vector3(0, 0, -1)),
+    amt:      dyno.dynoFloat(0),
+    strength: dyno.dynoFloat(DISTORT_STRENGTH),
+    radius:   dyno.dynoFloat(2.6),
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const splatLens = dyno.dynoBlock({ gsplat: Gsplat }, { gsplat: Gsplat }, ({ gsplat }: any) => {
+    const center = dyno.splitGsplat(gsplat).outputs.center
+    const v    = dyno.sub(center, lensU.origin)
+    const t    = dyno.dot(v, lensU.dir)
+    const proj = dyno.add(lensU.origin, dyno.mul(lensU.dir, t))
+    const rad  = dyno.sub(center, proj)
+    const dist = dyno.length(rad)
+    const R    = lensU.radius
+    const fall = dyno.exp(dyno.neg(dyno.div(dyno.sqr(dist),
+                  dyno.add(dyno.sqr(R), dyno.dynoConst('float', 1e-4)))))
+    const n     = dyno.div(rad, dyno.max(dist, dyno.dynoConst('float', 1e-3)))
+    const swirl = dyno.cross(lensU.dir, n)
+    const blend = dyno.add(dyno.mul(n, dyno.dynoConst('float', 0.85)),
+                           dyno.mul(swirl, dyno.dynoConst('float', 0.35)))
+    const mag   = dyno.mul(dyno.mul(R, lensU.strength), dyno.mul(fall, lensU.amt))
+    const out   = dyno.combineGsplat({ gsplat, center: dyno.add(center, dyno.mul(blend, mag)) })
+    return { gsplat: out }
+  })
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function applyLens(mesh: any) {
+    try { mesh.worldModifiers = [splatLens]; mesh.updateGenerator() }
+    catch (e) { console.warn('splat lens non appliquée:', e) }
+  }
+
+  let lastActive = performance.now()
+  function wake() { lastActive = performance.now() }
+
+  function resize() {
+    const w = window.innerWidth, h = window.innerHeight
+    renderer.setSize(w, h, false)
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+    wake()
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const fullSplat = new SplatMesh({ url: SPLAT_URL } as any)
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (fullSplat as any).initialized
+  } catch (e) {
+    console.error('splat load failed:', e)
+    canvas.remove()
+    return
+  }
+
+  rig.quaternion.set(1, 0, 0, 0)
+  let negCenter = new THREE.Vector3()
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const box = (fullSplat as any).getBoundingBox() as THREE.Box3
+    const center = box.getCenter(new THREE.Vector3())
+    const size = box.getSize(new THREE.Vector3())
+    const maxDim = Math.max(size.x, size.y, size.z) || 1
+    rig.scale.setScalar(NORM / maxDim)
+    negCenter = center.multiplyScalar(-1)
+  } catch { /* non-critical */ }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let mounted: any = null
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function mount(mesh: any) {
+    if (mounted) { rig.remove(mounted); if (mounted !== fullSplat && mounted.dispose) mounted.dispose() }
+    mounted = mesh
+    mesh.position.copy(negCenter)
+    rig.add(mesh)
+    applyLens(mesh)
+    wake()
+  }
+
+  function buildLite(density: number) {
+    const packed = new PackedSplats()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ;(fullSplat as any).packedSplats.forEachSplat(
+      (index: number, center: THREE.Vector3, scales: THREE.Vector3, quaternion: THREE.Quaternion, opacity: number, color: THREE.Color) => {
+        if ((((index * 2654435761) >>> 0) / 4294967296) < density) {
+          packed.pushSplat(center, scales, quaternion, opacity, color)
+        }
+      }
+    )
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return new SplatMesh({ packedSplats: packed } as any)
+  }
+
+  const d = Math.min(Math.max(DENSITY, 0.1), 1)
+  mount(d >= 0.98 ? fullSplat : buildLite(d))
+
+  resize()
+  window.addEventListener('resize', resize)
+
+  let curves = buildCurves()
+  let target = 0
+  let cur = -1
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
+  function readScroll() {
+    const max = document.documentElement.scrollHeight - window.innerHeight
+    target = max > 0 ? Math.min(Math.max(window.scrollY / max, 0), 1) : 0
+  }
+  window.addEventListener('scroll', readScroll, { passive: true })
+  readScroll()
+
+  let mouseNDC: THREE.Vector2 | null = null
+  let lensTarget = 0, lensAmt = 0
+  const _mray = new THREE.Vector3()
+  window.addEventListener('pointermove', (e) => {
+    if (!mouseNDC) mouseNDC = new THREE.Vector2()
+    mouseNDC.set(
+      (e.clientX / window.innerWidth) * 2 - 1,
+      -(e.clientY / window.innerHeight) * 2 + 1
+    )
+    lensTarget = 1
+    wake()
+  }, { passive: true })
+  document.addEventListener('mouseleave', () => { lensTarget = 0; wake() })
+
+  const dbg = new URLSearchParams(location.search).get('railp')
+  let lockT: number | null = dbg != null ? parseFloat(dbg) || 0 : null
+
+  const readyAt = performance.now()
+  const camPos = new THREE.Vector3()
+  const lookPos = new THREE.Vector3()
+
+  function applyView(t: number, now: number | null) {
+    curves.cam.getPoint(t, camPos)
+    curves.look.getPoint(t, lookPos)
+    camera.position.copy(camPos)
+    camera.lookAt(lookPos)
+    const fade = now == null ? 1 : Math.min(1, (now - readyAt) / 1100)
+    canvas.style.opacity = (fade * lerpKeys(RAIL.opacity, t)).toFixed(3)
+  }
+
+  function frame(now: number) {
+    requestAnimationFrame(frame)
+
+    const t = lockT != null ? lockT : target
+    if (cur < 0) cur = t
+    const moving = Math.abs(t - cur) > 0.00035
+    if (moving) wake()
+    if (lensAmt > 0.002 || Math.abs(lensTarget - lensAmt) > 0.002) wake()
+    if (now - lastActive > 800 && now - readyAt > 2400) return
+
+    cur += (t - cur) * (reduce ? 1 : 0.065)
+    applyView(cur, now)
+
+    lensAmt += (lensTarget - lensAmt) * (reduce ? 1 : 0.08)
+    lensU.strength.value = DISTORT_STRENGTH
+    lensU.radius.value = 1.6 + DISTORT_RADIUS * 1.3
+    lensU.amt.value = lensAmt
+    if (mouseNDC && lensAmt > 0.001) {
+      camera.updateMatrixWorld()
+      _mray.set(mouseNDC.x, mouseNDC.y, 0.5).unproject(camera)
+      lensU.origin.value.copy(camera.position)
+      lensU.dir.value.copy(_mray.sub(camera.position).normalize())
+    }
+
+    renderer.render(scene, camera)
+  }
+  requestAnimationFrame(frame)
+
+  window.__rail = {
+    RAIL, rig, camera, lens: lensU,
+    rebuild() { curves = buildCurves(); wake() },
+    set(patch: Partial<typeof RAIL>) { Object.assign(RAIL, patch); curves = buildCurves(); wake() },
+    lock(v: number) { lockT = v; wake() },
+    renderAt(t: number) { cur = t; applyView(t, null); renderer.render(scene, camera); wake() },
+  }
+}
+
+declare global {
+  interface Window {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    __rail: Record<string, any>
+  }
+}
