@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef } from 'react'
+import { ThemeToggle } from './ThemeToggle'
 
 function InlineSvg({ src, className }: { src: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -23,6 +24,7 @@ export function Nav() {
         <a href="#adn">Core ADN</a>
         <a href="#archive">Archive</a>
         <a href="#contact">Contact</a>
+        <ThemeToggle />
       </div>
     </nav>
   )

@@ -22,12 +22,19 @@ export function AcidCanvas() {
 
     let acid: Awaited<ReturnType<typeof import('../lib/acide-engine').createAcid>> | null = null
 
+    function handleTheme(e: Event) {
+      const { mode, primary } = (e as CustomEvent<{ mode: 'light' | 'dark'; primary: string }>).detail
+      acid?.setMode(mode)
+      acid?.setPrimary(primary)
+    }
+    document.addEventListener('neocore:theme', handleTheme)
+
     import('../lib/acide-engine').then(({ createAcid }) => {
       acid = createAcid(canvas)
 
-      /* bichromie fixe : gris clair / gris clair */
-      const primary = '#edeef2'
-      const bg = '#c3c3c8'
+      /* bichromie par défaut : mode nuit */
+      const primary = '#edf68b'
+      const bg = '#0a0b0d'
       const root = document.documentElement
       const body = document.body
       root.style.setProperty('--primary', primary)
@@ -86,7 +93,8 @@ export function AcidCanvas() {
     })
 
     return () => {
-      /* cleanup: Three.js renderer is not exposed, rely on GC */
+      document.removeEventListener('neocore:theme', handleTheme)
+      /* Three.js renderer is not exposed, rely on GC */
     }
   }, [])
 
