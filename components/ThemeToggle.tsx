@@ -34,11 +34,11 @@ export function ThemeToggle() {
       aria-pressed={dark}
     >
       <span className="tt-track">
-        <span className={`tt-pip${dark ? ' tt-pip--dark' : ''}`} />
+        <span className={`tt-pip${!dark ? ' tt-pip--dark' : ''}`} />
       </span>
-      <span className={`tt-lbl${!dark ? ' tt-on' : ''}`}>LUX</span>
-      <span className="tt-sep" />
       <span className={`tt-lbl${dark ? ' tt-on' : ''}`}>NOX</span>
+      <span className="tt-sep" />
+      <span className={`tt-lbl${!dark ? ' tt-on' : ''}`}>LUX</span>
     </button>
   )
 }
