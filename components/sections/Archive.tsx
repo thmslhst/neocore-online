@@ -4,9 +4,10 @@ const PROJECTS = [
     title: 'en_CORE',
     year: '2025',
     venue: "L'ENVERS DE LA FÊTE · LILLE",
-    desc: "Vestige actif d'un ancien sanctuaire technologique. Plantée dans le sol comme un autel d'un autre temps, l'antenne diffuse encore ses signaux: le système murmure un message brouillé, guidant, ou égarant, ses nouveaux dévots.",
-    credits: 'Liturgie d\'archives · création',
-    frame: 'FRAME 001',
+    desc: "en_CORE met en lumière un espace souvent invisible : la régie. Lieu de création technique et artistique, elle devient ici le centre de l'expérience visuelle.",
+    credits: "Liturgie d'archives · création",
+    frame: 'en_core.JPG',
+    image: '/assets/archive/en_core.JPG',
     delay: '',
   },
   {
@@ -16,7 +17,8 @@ const PROJECTS = [
     venue: 'LA NUIT DES BASSINS · ARRAS',
     desc: "Une installation interactive qui questionne la place que nous accordons à l'information: comment elle façonne nos choix, comment la désinformation altère nos perceptions, et comment nos outils, réseaux sociaux, IA, algorithmes transforment la vérité en matière malléable.",
     credits: 'Oracle post-numérique · création',
-    frame: 'FRAME 002',
+    frame: 'echo0.png',
+    image: '/assets/archive/echo0.png',
     delay: 'd1',
   },
   {
@@ -26,7 +28,8 @@ const PROJECTS = [
     venue: 'LE FLOW · LILLE',
     desc: "Dans un univers post-technologique, la Grande Salle du FLOW devient un espace en transition: un lieu où les technologies défaillantes laissent place à la nature et où l'expérience de la soirée devient une forme de libération.",
     credits: 'DJ(re)set · scénographie',
-    frame: 'FRAME 003',
+    frame: 'reset.jpg',
+    image: '/assets/archive/reset.jpg',
     delay: 'd2',
   },
 ]
@@ -51,7 +54,8 @@ export function Archive() {
           {PROJECTS.map((p) => (
             <a key={p.id} className={`project reveal${p.delay ? ' ' + p.delay : ''}`} href="#archive">
               <div className="visual">
-                {/* image placeholder — remplacer par <img> quand les captations seront disponibles */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.image} alt={p.title} className="visual-thumb" />
                 <span className="cross c-tr" />
                 <span className="cross c-bl" />
                 <span className="frameno">{p.frame}</span>

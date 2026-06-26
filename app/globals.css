@@ -472,6 +472,16 @@ body {
 .cross.c-tr { top: 12px; right: 12px; }
 .cross.c-bl { bottom: 12px; left: 12px; }
 
+.project .visual-thumb {
+  position: absolute;
+  top: 18%;
+  left: 18%;
+  width: 64%;
+  height: 64%;
+  object-fit: cover;
+  z-index: 1;
+}
+
 .project h3 {
   font-family: var(--font-display);
   font-weight: 800;
