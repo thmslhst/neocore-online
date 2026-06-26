@@ -33,7 +33,7 @@ export function AcidCanvas() {
       acid = createAcid(canvas)
 
       /* bichromie par défaut : mode nuit */
-      const primary = '#edf68b'
+      const primary = '#ffffff'
       const bg = '#0a0b0d'
       const root = document.documentElement
       const body = document.body

@@ -689,6 +689,7 @@ body[data-mode="light"] {
 }
 body[data-mode="light"] .project .visual { background: rgba(255,255,255,.34); }
 body[data-mode="light"] .news .field { background: var(--grey-fill); }
+body[data-mode="light"] .display .em { -webkit-text-stroke: 0; }
 
 /* ---------- mode nuit ---------- */
 body[data-mode="dark"] {

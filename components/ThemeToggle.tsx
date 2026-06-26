@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 const SCHEMES = {
   light: { bg: '#c3c3c8', bgRgb: '195,195,200', primary: '#edeef2' },
-  dark:  { bg: '#0a0b0d', bgRgb: '10,11,13',    primary: '#edf68b' },
+  dark:  { bg: '#0a0b0d', bgRgb: '10,11,13',    primary: '#ffffff' },
 } as const
 
 export function ThemeToggle() {
