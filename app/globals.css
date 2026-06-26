@@ -688,8 +688,16 @@ body[data-mode="light"] {
   --hair-dim: rgba(20,23,27,.18);
 }
 body[data-mode="light"] .project .visual { background: rgba(255,255,255,.34); }
+body[data-mode="light"] .p-line .sep { background: #fff; }
 body[data-mode="light"] .news .field { background: var(--grey-fill); }
 body[data-mode="light"] .display .em { -webkit-text-stroke: 0; }
+body[data-mode="light"] .ghost-link:hover {
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+  border-color: var(--fg);
+}
+body[data-mode="light"] .news button:hover {
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+}
 
 /* ---------- mode nuit ---------- */
 body[data-mode="dark"] {
