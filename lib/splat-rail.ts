@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { SparkRenderer, SplatMesh, PackedSplats, dyno } from '@sparkjsdev/spark'
 
-const SPLAT_URL = '/uploads/splat_web_balanced.sog'
+const SPLAT_URL = '/uploads/splat_web_final.sog'
 
 const DENSITY = 0.6
 const DISTORT_STRENGTH = 0.6
