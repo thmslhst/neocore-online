@@ -120,7 +120,6 @@ body {
   line-height: 1.9;
 }
 .note b { color: var(--fg); font-weight: 500; }
-.note.accent { color: var(--accent); }
 
 .display {
   font-family: var(--font-display);
@@ -134,7 +133,6 @@ body {
 }
 .h-xl { font-size: clamp(58px, 9.4vw, 158px); }
 .h-lg { font-size: clamp(42px, 5.6vw, 88px); line-height: 1.06; }
-.h-md { font-size: clamp(30px, 3vw, 48px); line-height: 1.14; letter-spacing: -0.018em; }
 
 .lede {
   font-size: clamp(15.5px, 1.2vw, 19px);
@@ -181,7 +179,7 @@ body {
 .anim .reveal .visual,
 .anim .reveal .field,
 .anim .reveal .news button,
-.anim .reveal .note.accent,
+.anim .manifeste-meta.reveal h3,
 .anim .reveal .f-logo {
   transition: opacity .7s cubic-bezier(.2,.65,.25,1);
 }
@@ -192,7 +190,7 @@ body {
 .anim:not(.still) .reveal:not(.in) .visual,
 .anim:not(.still) .reveal:not(.in) .field,
 .anim:not(.still) .reveal:not(.in) .news button,
-.anim:not(.still) .reveal:not(.in) .note.accent,
+.anim:not(.still) .manifeste-meta.reveal:not(.in) h3,
 .anim:not(.still) .reveal:not(.in) .f-logo {
   opacity: 0;
 }
@@ -204,7 +202,8 @@ body {
 .still .reveal { top: 0 !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .anim .reveal { top: 0; transition: none; }
-  .anim .reveal :is(.display, .ghost-link, .visual, .field, .note.accent, .f-logo) { opacity: 1 !important; }
+  .anim .reveal :is(.display, .ghost-link, .visual, .field, .f-logo) { opacity: 1 !important; }
+  .anim .manifeste-meta.reveal h3 { opacity: 1 !important; }
 }
 
 /* ---------- blend-mode : color #000→#fff = fondu sans isoler le contexte ---------- */
@@ -341,18 +340,14 @@ body {
   position: relative;
   padding: 6px 0 6px 28px;
 }
-.manifeste-meta .note {
-  font-size: calc(var(--label-size) * 1.45);
-  line-height: 1.7;
-}
-.manifeste-meta .note.accent {
+.manifeste-meta h3 {
   font-family: var(--font-display);
-  font-weight: 900;
-  font-size: clamp(24px, 2.2vw, 34px);
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-weight: 700;
+  font-size: clamp(26px, 2.2vw, 34px);
+  letter-spacing: -.01em;
+  line-height: 1.2;
   color: var(--accent);
-  margin-bottom: 4px;
+  margin: 0 0 4px;
 }
 .manifeste-meta .meta-desc {
   display: block;

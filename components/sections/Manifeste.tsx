@@ -15,11 +15,11 @@ export function Manifeste() {
           </p>
           <div className="manifeste-meta reveal d3">
             <div>
-              <span className="note accent">VISION</span>
+              <h3>Vision</h3>
               <span className="meta-desc">Interroger la place sacrée &amp; totalisante de la technologie.</span>
             </div>
             <div>
-              <span className="note accent">MISSION</span>
+              <h3>Mission</h3>
               <span className="meta-desc">Créer des espaces de fascination &amp; de doute.</span>
             </div>
           </div>
