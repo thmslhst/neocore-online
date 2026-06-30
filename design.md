@@ -62,7 +62,7 @@ Plain text, no stroke. Size and weight vary by context.
 
 | Context | Selector | Size | Weight | Tracking | Color |
 |---|---|---|---|---|---|
-| Manifeste — Vision/Mission | `.manifeste-meta h3` | `clamp(26px, 2.2vw, 34px)` | 700 | -0.01em | `--accent` |
+| Manifeste — Vision/Mission | `.manifeste-meta h3` | `clamp(26px, 2.2vw, 34px)` | 700 | -0.01em | `mix-blend-mode: difference` (same as pillar h3) |
 | CoreADN pillars | `.pillar h3` | `clamp(26px, 2.2vw, 34px)` | 700 | -0.01em | `--fg-strong` |
 | Archive cards | `.project h3` | `clamp(19px, 1.6vw, 25px)` | 800 | -0.015em | `--fg-strong` |
 
@@ -124,10 +124,8 @@ Staggered delays: `.d1` (+0.1s), `.d2` (+0.2s), `.d3` (+0.3s).
 
 | Strategy | Elements | Mechanism |
 |---|---|---|
-| **Opacity fade** | Non-blend elements: `.display`, `.visual`, `.ghost-link`, `.field`, `.news button`, `.f-logo`, `.manifeste-meta h3` | `opacity: 0 → 1` |
-| **Color fade** | Blend-mode text: `.note`, `.lede`, `.meta-desc`, `.lbl`, `.idx`, `.pillar h3`, `.pillar p`, `.p-idx`, `.project h3`, `.p-line`, `.credits`, `.c-label`, `.c-value`, `news label`, `.news-msg` | `color: #000 → #fff` (under `difference`, #000 = invisible, #fff = full effect) |
-
-`.manifeste-meta h3` uses **opacity fade** (not color fade) because it carries `color: var(--accent)` — blend-mode would invert the accent color against the WebGL background unpredictably.
+| **Opacity fade** | Non-blend elements: `.display`, `.visual`, `.ghost-link`, `.field`, `.news button`, `.f-logo` | `opacity: 0 → 1` |
+| **Color fade** | Blend-mode text: `.note`, `.lede`, `.meta-desc`, `.manifeste-meta h3`, `.lbl`, `.idx`, `.pillar h3`, `.pillar p`, `.p-idx`, `.project h3`, `.p-line`, `.credits`, `.c-label`, `.c-value`, `news label`, `.news-msg` | `color: #000 → #fff` (under `difference`, #000 = invisible, #fff = full effect) |
 
 ### Stacking context — flat is load-bearing
 

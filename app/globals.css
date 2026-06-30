@@ -179,7 +179,6 @@ body {
 .anim .reveal .visual,
 .anim .reveal .field,
 .anim .reveal .news button,
-.anim .manifeste-meta.reveal h3,
 .anim .reveal .f-logo {
   transition: opacity .7s cubic-bezier(.2,.65,.25,1);
 }
@@ -190,7 +189,6 @@ body {
 .anim:not(.still) .reveal:not(.in) .visual,
 .anim:not(.still) .reveal:not(.in) .field,
 .anim:not(.still) .reveal:not(.in) .news button,
-.anim:not(.still) .manifeste-meta.reveal:not(.in) h3,
 .anim:not(.still) .reveal:not(.in) .f-logo {
   opacity: 0;
 }
@@ -203,13 +201,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .anim .reveal { top: 0; transition: none; }
   .anim .reveal :is(.display, .ghost-link, .visual, .field, .f-logo) { opacity: 1 !important; }
-  .anim .manifeste-meta.reveal h3 { opacity: 1 !important; }
 }
 
 /* ---------- blend-mode : color #000→#fff = fondu sans isoler le contexte ---------- */
 .flow .note:not(.accent),
 .flow .lede,
 .flow .meta-desc,
+.flow .manifeste-meta h3,
 .flow .rule-head .lbl,
 .flow .rule-head .idx,
 .flow .pillar h3,
@@ -237,6 +235,7 @@ body {
 .anim:not(.still) .reveal:not(.in) .credits,
 .anim:not(.still) .reveal:not(.in) .lede,
 .anim:not(.still) .reveal.lede:not(.in),
+.anim:not(.still) .manifeste-meta.reveal:not(.in) h3,
 .anim:not(.still) .reveal.pillar:not(.in) h3,
 .anim:not(.still) .reveal.pillar:not(.in) p,
 .anim:not(.still) .reveal.pillar:not(.in) .p-idx,
@@ -346,7 +345,6 @@ body {
   font-size: clamp(26px, 2.2vw, 34px);
   letter-spacing: -.01em;
   line-height: 1.2;
-  color: var(--accent);
   margin: 0 0 4px;
 }
 .manifeste-meta .meta-desc {
@@ -359,7 +357,7 @@ body {
 .manifeste-meta > div::before {
   content: "";
   position: absolute; left: 0; top: 0; bottom: 0;
-  width: 3px; background: var(--primary);
+  width: 3px; background: #fff; mix-blend-mode: difference;
 }
 
 /* ---------- coin creusé ---------- */
