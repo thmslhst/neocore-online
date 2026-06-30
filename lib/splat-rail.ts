@@ -23,7 +23,7 @@ const RAIL = {
     [0, 0.5, 0],
     [0, 0.2, 0],
   ],
-  opacity: [1.0, 0.7, 0.65, 0.8, 0.95],
+  opacity: [1.0, 0.9, 0.9, 0.9, 0.95], // per-section opacity
   fov: 50,
 }
 
