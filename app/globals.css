@@ -318,7 +318,6 @@ body {
 
 /* ---------- manifeste ---------- */
 .manifeste-q {
-  max-width: 22ch;
   margin: clamp(24px, 4.5vh, 44px) 0;
 }
 .display .em { color: var(--primary); font-style: italic; }
@@ -382,7 +381,6 @@ body {
 
 /* ---------- ADN ---------- */
 .adn-head { display: grid; gap: 18px; margin-bottom: clamp(28px, 5vh, 56px); }
-.adn-head .display { max-width: 22ch; }
 .pillars {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

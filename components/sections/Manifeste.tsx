@@ -4,8 +4,7 @@ export function Manifeste() {
       <div className="wrap">
         <p className="rule-head reveal"><span className="lbl">Manifeste</span><span className="idx">01</span></p>
         <blockquote className="display h-lg manifeste-q reveal d1">
-          Le numérique n&apos;est pas célébré comme progrès, mais étudié comme{' '}
-          <span className="em">trace, ruine, mythe.</span>
+          Le numérique étudié comme <span className="em">trace, ruine, mythe.</span>
         </blockquote>
         <div className="manifeste-row">
           <p className="lede reveal d2">
