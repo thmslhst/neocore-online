@@ -39,15 +39,10 @@ export function Archive() {
     <section className="panel" id="archive" data-prog="0.74" data-screen-label="Archive">
       <div className="wrap">
         <div className="archive-head reveal">
-          <div style={{ flex: 1 }}>
-            <p className="rule-head"><span className="lbl">Archive</span><span className="idx">03</span></p>
-            <h2 className="display h-lg" style={{ marginTop: 16 }}>
-              Une <span className="em">mémoire vivante</span> de nos oeuvres.
-            </h2>
-          </div>
-          <p className="note" style={{ maxWidth: '34ch' }}>
-            Chaque pièce documentée — création artistique, scénographie, atelier — consultable par date, lieu ou thématique.
-          </p>
+          <p className="rule-head"><span className="lbl">Archive</span><span className="idx">03</span></p>
+          <h2 className="display h-lg" style={{ marginTop: 16 }}>
+            Une <span className="em">mémoire vivante</span> de nos oeuvres.
+          </h2>
         </div>
 
         <div className="archive-grid">
