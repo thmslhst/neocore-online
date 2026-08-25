@@ -53,8 +53,17 @@
 
   --maxw: 1460px;
   --edge: clamp(14px, 1.6vw, 30px);
-  --pad: clamp(48px, 5.2vw, 96px);
+  --pad: clamp(22px, 5.2vw, 96px);
   --label-size: clamp(10.5px, 0.78vw, 13px);
+
+  /* largeur max des titres stroke — 50vw au bureau, pleine largeur en dessous */
+  --display-maxw: 50vw;
+
+  /* encoches / barres système (viewportFit: cover) */
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
 }
 
 * { box-sizing: border-box; }
@@ -80,14 +89,18 @@ body {
 /* Tous les calques de fond + le flux partagent le contexte d'empilement
    racine (z-index: auto, ordonnés par l'ordre du DOM) — indispensable pour
    que le mix-blend-mode du texte atteigne le scan/la grille derrière lui. */
+/* Pas de 100vw/100vh : 100vw inclut la scrollbar (débord horizontal) et 100vh
+   saute à chaque repli de la barre d'URL mobile. inset:0 suffit et reste stable. */
+/* width/height en % et non en vw/vh : un canvas est un élément remplacé, inset:0
+   ne l'étire pas — il resterait à la taille de son backbuffer. */
 #acid {
   position: fixed; inset: 0;
-  width: 100vw; height: 100vh;
+  width: 100%; height: 100%;
   display: block; z-index: auto;
 }
 #splat {
   position: fixed; inset: 0;
-  width: 100vw; height: 100vh;
+  width: 100%; height: 100%;
   display: block; z-index: auto;
   pointer-events: none;
   opacity: 0;
@@ -102,11 +115,13 @@ body {
 .panel {
   position: relative;
   min-height: 100svh;
-  padding: clamp(80px, 12vh, 150px) var(--pad);
+  padding: clamp(80px, 12vh, 150px) calc(var(--pad) + var(--safe-r))
+           clamp(80px, 12vh, 150px) calc(var(--pad) + var(--safe-l));
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
 }
-.wrap { width: 100%; margin: 0; }
+.wrap { width: 100%; min-width: 0; margin: 0; }
 
 /* ---------- primitives type ---------- */
 .note {
@@ -130,7 +145,9 @@ body {
   line-height: 1.0;
   margin: 0;
   text-wrap: balance;
-  max-width: 50vw;
+  max-width: var(--display-maxw);
+  /* les displays sont énormes : sans ceci un mot long déborde la boîte */
+  overflow-wrap: break-word;
 }
 .h-xl { font-size: clamp(58px, 9.4vw, 158px); }
 .h-lg { font-size: clamp(42px, 5.6vw, 88px); line-height: 1.06; }
@@ -249,7 +266,8 @@ body {
 .nav {
   position: fixed; top: 0; left: 0; right: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between;
-  padding: clamp(12px, 2vh, 20px) var(--edge);
+  padding: calc(clamp(12px, 2vh, 20px) + var(--safe-t)) calc(var(--edge) + var(--safe-r))
+           clamp(12px, 2vh, 20px) calc(var(--edge) + var(--safe-l));
 }
 .nav-mark { display: inline-flex; color: var(--fg-strong); }
 .nav-mark svg { height: 36px; width: auto; display: block; }
@@ -270,9 +288,120 @@ body {
   height: 1px; background: var(--primary);
   transition: right .35s cubic-bezier(.2,.65,.25,1);
 }
-.nav-links a:hover { color: var(--fg-strong); }
-.nav-links a:hover::after { right: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .nav-links a:hover { color: var(--fg-strong); }
+  .nav-links a:hover::after { right: 0; }
+}
 
+
+/* ---------- nav mobile ----------
+   Le panneau est opaque et porte ses propres couleurs : aucun texte en
+   mix-blend-mode dedans, il n'a pas de fond WebGL derrière lui. */
+.nav-burger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px; height: 44px;
+  padding: 0;
+  margin-left: 10px;
+  background: transparent;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--fg-strong);
+}
+.nav-burger span {
+  display: block;
+  position: relative;
+  width: 18px; height: 1px;
+  background: currentColor;
+  transition: transform .3s cubic-bezier(.2,.65,.25,1), background .2s linear;
+}
+.nav-burger span::before,
+.nav-burger span::after {
+  content: "";
+  position: absolute; left: 0;
+  width: 18px; height: 1px;
+  background: currentColor;
+  transition: transform .3s cubic-bezier(.2,.65,.25,1);
+}
+.nav-burger span::before { top: -6px; }
+.nav-burger span::after  { top: 6px; }
+.nav-burger[aria-expanded="true"] span { background: transparent; }
+.nav-burger[aria-expanded="true"] span::before { transform: translateY(6px) rotate(45deg); }
+.nav-burger[aria-expanded="true"] span::after  { transform: translateY(-6px) rotate(-45deg); }
+
+.nav-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: calc(96px + var(--safe-t)) calc(var(--pad) + var(--safe-r))
+           calc(40px + var(--safe-b)) calc(var(--pad) + var(--safe-l));
+  background: var(--bg);
+  overscroll-behavior: contain;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .32s cubic-bezier(.2,.65,.25,1), visibility 0s linear .32s;
+}
+.nav-sheet[data-open="true"] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity .32s cubic-bezier(.2,.65,.25,1), visibility 0s linear 0s;
+}
+.nav-sheet a {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 18px 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(30px, 9vw, 46px);
+  letter-spacing: -.02em;
+  line-height: 1.1;
+  text-transform: none;
+  color: var(--bg);
+  -webkit-text-stroke: 1px var(--fg-strong);
+  text-decoration: none;
+  border-bottom: 1px solid var(--hair-dim);
+}
+.nav-sheet a .n {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: var(--label-size);
+  letter-spacing: .3em;
+  color: var(--fg-dim);
+  -webkit-text-stroke: 0;
+}
+.nav-sheet a:active { color: var(--primary); -webkit-text-stroke-color: var(--primary); }
+.nav-sheet .sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: clamp(24px, 5vh, 44px);
+}
+.nav-sheet .sheet-foot .note { color: var(--fg-dim); }
+
+/* le repère de scroll est en z-40, au-dessus du panneau : on l'efface pendant l'ouverture */
+body:has(.nav-sheet[data-open="true"]) .scroll-cue {
+  opacity: 0;
+  pointer-events: none;
+}
+.scroll-cue { transition: opacity .25s ease; }
+
+@media (max-width: 700px) {
+  .nav-burger { display: inline-flex; }
+  /* les liens vivent dans le panneau ; la barre ne garde que marque + réglages */
+  .nav .nav-links a { display: none; }
+  .theme-toggle { margin-left: 0; }
+}
+@media (min-width: 701px) {
+  /* le panneau ne doit jamais rester ouvert en repassant au bureau */
+  .nav-sheet { display: none; }
+}
 
 /* ---------- hero ---------- */
 #hero.panel { padding-bottom: clamp(80px, 12vh, 150px); }
@@ -288,7 +417,7 @@ body {
 /* scroll cue — hairline fixe au bas avec segment animé */
 .scroll-cue {
   position: absolute;
-  bottom: var(--edge);
+  bottom: calc(var(--edge) + var(--safe-b));
   left: 50%;
   transform: translateX(-50%);
   z-index: 40;
@@ -432,9 +561,11 @@ body {
   border: 1px solid var(--hair);
   background: color-mix(in srgb, var(--fg) 4%, transparent);
 }
-.project:hover .visual {
-  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
-  backdrop-filter: blur(5px);
+@media (hover: hover) and (pointer: fine) {
+  .project:hover .visual {
+    border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+    backdrop-filter: blur(5px);
+  }
 }
 .project .tag {
   position: absolute; top: 12px; left: 12px; z-index: 3;
@@ -508,7 +639,9 @@ body {
   border-radius: calc(var(--r) * var(--curve-echo)) calc(var(--r) * var(--curve-echo)) var(--r) calc(var(--r) * var(--curve-echo));
   transition: background .4s ease, color .25s ease, border-color .4s ease;
 }
-.ghost-link:hover { background: #fff; color: var(--fg-strong); border-color: var(--fg-strong); }
+@media (hover: hover) and (pointer: fine) {
+  .ghost-link:hover { background: #fff; color: var(--fg-strong); border-color: var(--fg-strong); }
+}
 #archive .ghost-link {
   display: flex;
   width: fit-content;
@@ -540,17 +673,21 @@ body {
   background-position: left bottom;
   background-size: 100% 9px;
 }
-.channel:hover {
-  background-image: repeating-linear-gradient(
-    -60deg,
-    var(--primary) 0,
-    var(--primary) 1px,
-    transparent 1px,
-    transparent 7px
-  );
-  transform: translateX(6px);
+@media (hover: hover) and (pointer: fine) {
+  .channel:hover {
+    background-image: repeating-linear-gradient(
+      -60deg,
+      var(--primary) 0,
+      var(--primary) 1px,
+      transparent 1px,
+      transparent 7px
+    );
+  }
+  /* padding-left plutôt que translateX : un transform créerait un contexte
+     d'empilement et isolerait .c-label/.c-value du fond WebGL (flash blanc). */
+  .channel:hover { padding-left: 8px; }
+  .channel:hover .c-value { color: var(--primary); }
 }
-.channel:hover .c-value { color: var(--primary); }
 .c-label {
   font-size: 11px; font-weight: 500;
   letter-spacing: .26em; text-transform: uppercase;
@@ -574,7 +711,7 @@ body {
   overflow: hidden;
 }
 .news input {
-  flex: 1; min-width: 0;
+  flex: 1; min-width: 0; width: 100%;
   background: transparent; border: 0; outline: 0;
   color: var(--fg-strong);
   font-family: var(--font-body); font-size: 15px;
@@ -601,7 +738,9 @@ body {
   cursor: pointer;
   padding: 13px 22px;
 }
-.news button:hover { background: #fff; color: var(--fg-strong); border-left-color: var(--grey-line); }
+@media (hover: hover) and (pointer: fine) {
+  .news button:hover { background: #fff; color: var(--fg-strong); border-left-color: var(--grey-line); }
+}
 .news-msg { min-height: 22px; margin-top: 10px; font-size: 13px; color: var(--fg-strong); letter-spacing: .04em; }
 
 .footer {
@@ -647,8 +786,8 @@ body {
   color: var(--fg-strong);
   mix-blend-mode: normal;
 }
-.edge-rot    { left: var(--edge); align-items: flex-start; }
-.edge-scroll { right: var(--edge); align-items: flex-end; }
+.edge-rot    { left: calc(var(--edge) + var(--safe-l)); align-items: flex-start; }
+.edge-scroll { right: calc(var(--edge) + var(--safe-r)); align-items: flex-end; }
 
 .ei-axis {
   font-family: var(--font-body);
@@ -683,12 +822,14 @@ body[data-mode="light"] .project .visual { background: rgba(255,255,255,.34); }
 body[data-mode="light"] .p-line .sep { background: #fff; }
 body[data-mode="light"] .news .field { background: var(--grey-fill); }
 body[data-mode="light"] .display .em { -webkit-text-stroke: 0; }
-body[data-mode="light"] .ghost-link:hover {
-  background: color-mix(in srgb, var(--fg) 14%, transparent);
-  border-color: var(--fg);
-}
-body[data-mode="light"] .news button:hover {
-  background: color-mix(in srgb, var(--fg) 14%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  body[data-mode="light"] .ghost-link:hover {
+    background: color-mix(in srgb, var(--fg) 14%, transparent);
+    border-color: var(--fg);
+  }
+  body[data-mode="light"] .news button:hover {
+    background: color-mix(in srgb, var(--fg) 14%, transparent);
+  }
 }
 
 /* ---------- mode nuit ---------- */
@@ -711,15 +852,17 @@ body[data-mode="dark"] .news .field {
 body[data-mode="dark"] .news button {
   border-left-color: rgba(237,238,242,.25);
 }
-body[data-mode="dark"] .ghost-link:hover {
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
-  color: var(--fg-strong);
-  border-color: var(--fg);
-}
-body[data-mode="dark"] .news button:hover {
-  background: color-mix(in srgb, var(--fg) 10%, transparent);
-  color: var(--fg-strong);
-  border-left-color: rgba(237,238,242,.4);
+@media (hover: hover) and (pointer: fine) {
+  body[data-mode="dark"] .ghost-link:hover {
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+    color: var(--fg-strong);
+    border-color: var(--fg);
+  }
+  body[data-mode="dark"] .news button:hover {
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+    color: var(--fg-strong);
+    border-left-color: rgba(237,238,242,.4);
+  }
 }
 /* Titres display : pas de stroke sur le texte accent (vert acide) */
 body[data-mode="dark"] .display .em {
@@ -739,7 +882,9 @@ body[data-mode="dark"] .display .em {
   cursor: pointer;
   transition: border-color .25s ease;
 }
-.theme-toggle:hover { border-color: var(--primary); }
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle:hover { border-color: var(--primary); }
+}
 
 .tt-track {
   width: 24px; height: 10px;
@@ -776,15 +921,117 @@ body[data-mode="dark"] .display .em {
   flex-shrink: 0;
 }
 
-/* ---------- responsive ---------- */
-@media (max-width: 1080px) {
-  .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .manifeste-row, .contact-grid { grid-template-columns: 1fr; }
-  .manifeste-meta { grid-template-columns: 1fr; }
+/* ============================================================
+   RESPONSIVE
+   Paliers : 1080 tablette paysage · 860 tablette portrait ·
+             700 téléphone (nav repliée) · 420 petit téléphone
+   ============================================================ */
+
+/* ---------- tablette paysage / petit portable ---------- */
+@media (max-width: 1180px) {
+  /* 50vw devient trop étroit pour les displays dès qu'on quitte le grand écran */
+  :root { --display-maxw: 68vw; }
 }
+
+@media (max-width: 1080px) {
+  :root { --display-maxw: 100%; }
+  .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .manifeste-row, .contact-grid { grid-template-columns: minmax(0, 1fr); }
+  .manifeste-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lede, .manifeste-row .lede { max-width: 68ch; }
+}
+
+/* ---------- tablette portrait ---------- */
+@media (max-width: 860px) {
+  .nav-links { gap: clamp(10px, 2vw, 22px); }
+  .nav-links a { font-size: 11px; letter-spacing: .2em; padding: 12px 2px; }
+  .manifeste-meta { gap: clamp(18px, 3vw, 32px); }
+}
+
+/* ---------- téléphone ---------- */
 @media (max-width: 700px) {
-  .pillars, .archive-grid { grid-template-columns: 1fr; }
-  .nav-links { gap: 12px; }
-  .nav-links a { font-size: 10.5px; letter-spacing: .18em; }
+  .pillars, .archive-grid { grid-template-columns: minmax(0, 1fr); }
+  .manifeste-meta { grid-template-columns: minmax(0, 1fr); }
+
+  .panel { padding-top: clamp(96px, 14vh, 128px); padding-bottom: clamp(64px, 10vh, 96px); }
+
+  /* les titres display gardent leur présence mais cessent de déborder */
+  .h-xl { font-size: clamp(46px, 15vw, 76px); }
+  .h-lg { font-size: clamp(34px, 10.5vw, 52px); }
+  .lede { font-size: 16px; max-width: none; }
+
+  .rule-head { gap: 12px; }
+
+  /* pilier : l'index losange prend moins de place */
+  .pillar { padding: clamp(8px, 2vw, 14px) 0; }
+  .pillar h3 { font-size: clamp(22px, 6vw, 28px); }
+  .pillar p { font-size: 15.5px; }
+  .pillar .p-idx { margin-bottom: 14px; }
+
+  /* archive : la vignette respire davantage en pleine largeur */
+  .archive-grid { row-gap: clamp(34px, 6vh, 52px); }
+  .project .visual { aspect-ratio: 3 / 2; }
+  .project .visual-thumb { top: 12%; left: 12%; width: 76%; height: 76%; }
+  .p-line { flex-wrap: wrap; gap: 8px 10px; }
+  .p-line .sep { display: none; }
+
+  /* contact : label au-dessus de la valeur, sinon les deux se serrent */
+  .channel {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 16px 2px 18px;
+  }
+  .c-value { font-size: clamp(19px, 5.4vw, 26px); overflow-wrap: anywhere; }
+
   .footer { flex-direction: column; align-items: center; }
+
+  #archive .ghost-link { width: 100%; justify-content: center; }
+}
+
+/* ---------- petit téléphone ---------- */
+@media (max-width: 420px) {
+  .h-xl { font-size: clamp(40px, 13.5vw, 58px); }
+  .h-lg { font-size: clamp(30px, 9.5vw, 42px); }
+  .rule-head { gap: 10px; }
+  .ghost-link { padding: 14px 20px; letter-spacing: .16em; }
+  .news button { padding: 13px 16px; letter-spacing: .12em; }
+}
+
+/* ---------- paysage court (téléphone tourné) ----------
+   100svh ne suffit pas : le padding vertical mange tout l'écran. */
+@media (max-height: 560px) and (orientation: landscape) {
+  .panel {
+    min-height: auto;
+    padding-top: clamp(84px, 18vh, 110px);
+    padding-bottom: clamp(48px, 12vh, 72px);
+  }
+  #hero.panel { min-height: 100svh; }
+  .h-xl { font-size: clamp(42px, 9vw, 72px); }
+  .h-lg { font-size: clamp(30px, 6vw, 46px); }
+  .scroll-cue { height: 28px; }
+}
+
+/* ---------- entrées tactiles ---------- */
+@media (pointer: coarse) {
+  /* < 16px déclenche le zoom automatique du champ sur iOS */
+  .news input { font-size: 16px; }
+
+  /* cibles tactiles : 44px minimum */
+  .nav-links a { min-height: 44px; align-items: center; }
+  .nav-mark { min-height: 44px; align-items: center; }
+  .theme-toggle { min-height: 44px; }
+  .news button { min-height: 46px; }
+  .ghost-link { min-height: 48px; }
+  .channel { min-height: 44px; }
+
+  /* sans survol, le retour au tap remplace le hover */
+  .channel:active .c-value,
+  .project:active h3 { color: var(--primary); }
+  .ghost-link:active, .news button:active {
+    background: color-mix(in srgb, var(--fg) 12%, transparent);
+  }
+
+  /* évite le flash bleu de sélection iOS/Android */
+  a, button { -webkit-tap-highlight-color: transparent; }
 }

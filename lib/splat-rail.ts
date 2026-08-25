@@ -4,6 +4,9 @@ import { SparkRenderer, SplatMesh, PackedSplats, dyno } from '@sparkjsdev/spark'
 const SPLAT_URL = '/uploads/splat_web_final.sog'
 
 const DENSITY = 0.6
+/* Le scan est de loin le poste le plus lourd de la page. Sur mobile on décime
+   davantage : moins de splats à trier et à rastériser par frame. */
+const DENSITY_MOBILE = 0.3
 const DISTORT_STRENGTH = 0.6
 const DISTORT_RADIUS = 1.0
 
@@ -44,6 +47,10 @@ function lerpKeys(keys: number[], t: number): number {
 }
 
 export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false
+  const small = Math.min(window.innerWidth, window.innerHeight) < 820
+  const mobile = coarse && small
+
   let renderer: THREE.WebGLRenderer
   try {
     renderer = new THREE.WebGLRenderer({
@@ -51,14 +58,16 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
       alpha: true,
       antialias: false,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: true,
+      /* Conserver le backbuffer empêche le pilote de le recycler : coût mémoire
+         réel sur mobile. Seul le hook de debug window.__rail en a besoin. */
+      preserveDrawingBuffer: !mobile,
     })
   } catch {
     canvas.remove()
     return
   }
   renderer.setClearColor(0x000000, 0)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.25))
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(RAIL.fov, 1, 0.05, 400)
@@ -69,7 +78,9 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
   // With autoUpdate=true, Spark skips generate() when the camera hasn't moved,
   // which means worldModifier uniforms (lens distortion) would never apply on a
   // static camera. We call spark.update() manually every frame instead.
-  spark.autoUpdate = false
+  /* Sans lentille (tactile), aucun uniform ne change hors mouvement caméra :
+     on rend la main à Spark, qui saute alors generate() quand la caméra dort. */
+  spark.autoUpdate = coarse
   scene.add(spark as unknown as THREE.Object3D)
 
   const rig = new THREE.Group()
@@ -107,6 +118,7 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function applyLens(mesh: any) {
+    if (coarse) return
     try { mesh.worldModifiers = [splatLens]; mesh.updateGenerator() }
     catch (e) { console.warn('splat lens non appliquée:', e) }
   }
@@ -114,8 +126,16 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
   let paused = document.hidden
   document.addEventListener('visibilitychange', () => { paused = document.hidden })
 
-  function resize() {
-    const w = window.innerWidth, h = window.innerHeight
+  let lastW = 0, lastH = 0
+  function resize(force = false) {
+    const w = canvas.clientWidth || window.innerWidth
+    const h = canvas.clientHeight || window.innerHeight
+    if (!w || !h) return
+    /* Même garde que la grille : le repli de la barre d'URL mobile émet un
+       resize par frame de scroll, et redimensionner le rail à ce rythme
+       fait tressauter le cadrage du scan. */
+    if (!force && coarse && w === lastW && Math.abs(h - lastH) < lastH * 0.2) return
+    lastW = w; lastH = h
     renderer.setSize(w, h, false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
@@ -169,11 +189,16 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     return new SplatMesh({ packedSplats: packed } as any)
   }
 
-  const d = Math.min(Math.max(DENSITY, 0.1), 1)
+  const d = Math.min(Math.max(mobile ? DENSITY_MOBILE : DENSITY, 0.1), 1)
   mount(d >= 0.98 ? fullSplat : buildLite(d))
 
-  resize()
-  window.addEventListener('resize', resize)
+  resize(true)
+  let resizeRaf = 0
+  window.addEventListener('resize', () => {
+    if (resizeRaf) return
+    resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; resize() })
+  })
+  window.addEventListener('orientationchange', () => setTimeout(() => resize(true), 120))
 
   let curves = buildCurves()
   let target = 0
@@ -190,15 +215,19 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
   let mouseNDC: THREE.Vector2 | null = null
   let lensTarget = 0, lensAmt = 0
   const _mray = new THREE.Vector3()
-  window.addEventListener('pointermove', (e) => {
-    if (!mouseNDC) mouseNDC = new THREE.Vector2()
-    mouseNDC.set(
-      (e.clientX / window.innerWidth) * 2 - 1,
-      -(e.clientY / window.innerHeight) * 2 + 1
-    )
-    lensTarget = 1
-  }, { passive: true })
-  document.addEventListener('mouseleave', () => { lensTarget = 0 })
+  /* Au tactile la lentille resterait figée au dernier appui — et son dyno force
+     spark.update() à régénérer les splats à chaque frame. On la coupe. */
+  if (!coarse) {
+    window.addEventListener('pointermove', (e) => {
+      if (!mouseNDC) mouseNDC = new THREE.Vector2()
+      mouseNDC.set(
+        (e.clientX / canvas.clientWidth) * 2 - 1,
+        -(e.clientY / canvas.clientHeight) * 2 + 1
+      )
+      lensTarget = 1
+    }, { passive: true })
+    document.addEventListener('mouseleave', () => { lensTarget = 0 })
+  }
 
   const dbg = new URLSearchParams(location.search).get('railp')
   let lockT: number | null = dbg != null ? parseFloat(dbg) || 0 : null
@@ -226,19 +255,20 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     cur += (t - cur) * (reduce ? 1 : 0.065)
     applyView(cur, now)
 
-    lensAmt += (lensTarget - lensAmt) * (reduce ? 1 : 0.08)
-    lensU.strength.value = DISTORT_STRENGTH
-    lensU.radius.value = 1.6 + DISTORT_RADIUS * 1.3
-    lensU.amt.value = lensAmt
-    if (mouseNDC) {
-      camera.updateMatrixWorld()
-      _mray.set(mouseNDC.x, mouseNDC.y, 0.5).unproject(camera)
-      lensU.origin.value.copy(camera.position)
-      lensU.dir.value.copy(_mray.sub(camera.position).normalize())
+    if (!coarse) {
+      lensAmt += (lensTarget - lensAmt) * (reduce ? 1 : 0.08)
+      lensU.strength.value = DISTORT_STRENGTH
+      lensU.radius.value = 1.6 + DISTORT_RADIUS * 1.3
+      lensU.amt.value = lensAmt
+      if (mouseNDC) {
+        camera.updateMatrixWorld()
+        _mray.set(mouseNDC.x, mouseNDC.y, 0.5).unproject(camera)
+        lensU.origin.value.copy(camera.position)
+        lensU.dir.value.copy(_mray.sub(camera.position).normalize())
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ;(spark as any).update({ scene, camera })
     }
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ;(spark as any).update({ scene, camera })
     renderer.render(scene, camera)
   }
   requestAnimationFrame(frame)

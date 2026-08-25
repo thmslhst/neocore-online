@@ -68,6 +68,7 @@ export interface AcidEngine {
 
 export function createAcid(canvas: HTMLCanvasElement): AcidEngine {
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false })
   renderer.setClearColor(0x000000, 0)
@@ -147,24 +148,49 @@ export function createAcid(canvas: HTMLCanvasElement): AcidEngine {
     render()
   }
 
-  function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const w = window.innerWidth, h = window.innerHeight
+  let lastW = 0, lastH = 0
+
+  function resize(force = false) {
+    /* Le canvas est fixed inset:0 : sa boîte est le viewport, scrollbar exclue.
+       window.innerWidth l'inclurait et décalerait la grille. */
+    const w = canvas.clientWidth || window.innerWidth
+    const h = canvas.clientHeight || window.innerHeight
+    if (!w || !h) return
+
+    /* Sur mobile, le repli de la barre d'URL émet un resize à chaque scroll.
+       Redimensionner le renderer à ce rythme coûte cher et fait sauter la grille :
+       on ne réagit qu'aux changements de largeur ou aux vraies rotations. */
+    if (!force && coarse && w === lastW && Math.abs(h - lastH) < lastH * 0.2) return
+    lastW = w; lastH = h
+
+    /* 2 sur mobile = 4x les fragments d'un écran déjà dense pour un gain nul
+       sur une grille de points. */
+    dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2)
     renderer.setPixelRatio(dpr)
     renderer.setSize(w, h, false)
     uniforms.uRes.value.set(w * dpr, h * dpr)
     applyParams()
     if (reduce || !running) renderStill()
   }
-  window.addEventListener('resize', resize)
 
-  window.addEventListener('pointermove', (e) => {
-    target.x = e.clientX * dpr
-    target.y = (window.innerHeight - e.clientY) * dpr
-    inField = true
-    if (reduce) renderStill()
-  }, { passive: true })
-  document.addEventListener('mouseleave', () => { inField = false; if (reduce) renderStill() })
+  let resizeRaf = 0
+  window.addEventListener('resize', () => {
+    if (resizeRaf) return
+    resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; resize() })
+  })
+  window.addEventListener('orientationchange', () => setTimeout(() => resize(true), 120))
+
+  /* Au doigt il n'y a pas de survol : la lentille resterait collée au dernier
+     point touché. On la réserve aux pointeurs fins. */
+  if (!coarse) {
+    window.addEventListener('pointermove', (e) => {
+      target.x = e.clientX * dpr
+      target.y = (canvas.clientHeight - e.clientY) * dpr
+      inField = true
+      if (reduce) renderStill()
+    }, { passive: true })
+    document.addEventListener('mouseleave', () => { inField = false; if (reduce) renderStill() })
+  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) running = false
@@ -172,7 +198,7 @@ export function createAcid(canvas: HTMLCanvasElement): AcidEngine {
   })
 
   applyMode()
-  resize()
+  resize(true)
   if (!reduce) { running = true; requestAnimationFrame(frame) }
   else renderStill()
 
