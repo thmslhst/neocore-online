@@ -1060,14 +1060,15 @@ body[data-mode="dark"] .display .em {
 .crumbs li { display: flex; align-items: center; gap: 10px; }
 .crumbs a,
 .crumbs span {
-  font-size: var(--label-size);
-  font-weight: 500;
-  letter-spacing: .3em;
-  text-transform: uppercase;
+  font-size: clamp(9.5px, 0.66vw, 11.5px);
+  font-weight: 700;
+  letter-spacing: .12em;
   text-decoration: none;
 }
-.crumbs [aria-current="page"] { font-weight: 700; }
-.crumb-sep { letter-spacing: 0 !important; }
+/* Les liens sont plus légers que la page courante : sous mix-blend-mode la
+   graisse est le seul levier de hiérarchie, la couleur étant verrouillée. */
+.crumbs a { font-weight: 400; }
+.crumbs .crumb-sep { letter-spacing: 0 !important; font-weight: 400; }
 /* Pas d'opacity ni de color au survol : les items sont en mix-blend-mode, l'opacity
    les isolerait du fond WebGL et la couleur est verrouillée par le groupe blend. */
 @media (hover: hover) and (pointer: fine) {

@@ -277,6 +277,11 @@ on the breadcrumb. `.crumbs` items are blend-mode text, so the hover affordance 
 underline — `opacity` would isolate them from the WebGL background and `color` is
 locked by the blend group's `!important`.
 
+Breadcrumb type is the one label in the system that is **not** uppercase:
+`clamp(9.5px, 0.66vw, 11.5px)` / +0.12em, weight 700 for the current page and 400 for
+the clickable ancestors. Weight is the only hierarchy lever available here, colour
+being locked by the blend group.
+
 ### Diagonal hatch — the signature divider
 
 ```css
