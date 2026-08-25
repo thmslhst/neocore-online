@@ -28,8 +28,6 @@ export type Media = {
   alt: string
   /* vidéo uniquement — image affichée avant lecture */
   poster?: string
-  /* format d'affichage dans la planche ; 'wide' occupe deux colonnes */
-  span?: 'wide'
 }
 
 export type Credit = { role: string; name: string }
@@ -76,7 +74,7 @@ export const PROJECTS: Project[] = [
     ],
     cover: '/assets/archive/en_core.JPG',
     media: [
-      { kind: 'photo', src: '/assets/archive/en_core.JPG', alt: 'en_CORE — vue de la régie mise en lumière', span: 'wide' },
+      { kind: 'photo', src: '/assets/archive/en_core.JPG', alt: 'en_CORE — vue de la régie mise en lumière' },
     ],
     frame: 'en_core.JPG',
   },
@@ -100,7 +98,7 @@ export const PROJECTS: Project[] = [
     ],
     cover: '/assets/archive/echo0.png',
     media: [
-      { kind: 'photo', src: '/assets/archive/echo0.png', alt: 'ECHO [0] — installation interactive', span: 'wide' },
+      { kind: 'photo', src: '/assets/archive/echo0.png', alt: 'ECHO [0] — installation interactive' },
     ],
     frame: 'echo0.png',
   },
@@ -124,7 +122,7 @@ export const PROJECTS: Project[] = [
     ],
     cover: '/assets/archive/reset.jpg',
     media: [
-      { kind: 'photo', src: '/assets/archive/reset.jpg', alt: 'RE:SET — scénographie de la Grande Salle du FLOW', span: 'wide' },
+      { kind: 'photo', src: '/assets/archive/reset.jpg', alt: 'RE:SET — scénographie de la Grande Salle du FLOW' },
     ],
     frame: 'reset.jpg',
   },

@@ -113,7 +113,7 @@ Three categories, from the client brief:
 
 Each project carries: `dates`, `venue`/`city`, `summary`, `description[]`,
 `credits[]`, optional external `link`, `cover`, and `media[]`
-(`photo` | `video` | `croquis`). `pressMailto(project)` builds the per-project
+(`photo` | `video` | `croquis`, plus `poster` for videos). `pressMailto(project)` builds the per-project
 mailto that requests the dossier de presse / fiche technique / HD visuals.
 
 **Open with the client:** exact dates are placeholders (`'2025'`), no project has an
@@ -175,6 +175,11 @@ it is `/`.
 - `.visual` — the "lab frame" (hairline border, registration crosses, frame number).
   Shared by archive cards and the project media plate. `.project .visual` and
   `.media-item .visual` only override `aspect-ratio`.
+- `MediaPlate` is a client component: it shows one media at a time inside the lab frame
+  and adds a thumbnail strip, prev/next arrows and a `002 / 004` counter as soon as a
+  project has more than one. Photos, videos (`poster` + `controls`) and croquis all go
+  through the same stage; the `<video>` is keyed on `src` so switching plans stops
+  playback.
 - The diagonal hatch rule (`repeating-linear-gradient(-60deg, …)`) is the signature
   divider — used by `.channel`, `.spec-row`, `.credit-row`, `.pn`.
 - `.panel` is a full-screen section; `.panel.flush` drops `min-height` for the

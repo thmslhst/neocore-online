@@ -244,7 +244,9 @@ plus a category wrap badly in a three-column grid.
 
 Hairline border, two registration crosses (`.cross.c-tr` / `.cross.c-bl`), and a frame
 number (`.frameno`) bottom-right. Generic: archive cards and the project media plate
-both use it and only override `aspect-ratio` (4/3 cards, 16/10 plate, 16/9 wide).
+both use it and only override `aspect-ratio` (4/3 cards, 3/2 plate). On the plate the
+frame also hosts the media counter (`002 / 004` in `.frameno`) and the prev/next
+arrows, which fade in on hover for fine pointers and stay visible on touch.
 
 ### Filter rail
 
@@ -260,8 +262,8 @@ viewport edge rather than stacking into three rows.
 | Breadcrumb | `.crumbs` | outside the panel, at the top of `<main>` |
 | Header | `.pp-head` + `.pp-title` | `rule-head` carries the category label + index |
 | Spec table | `.spec` / `.spec-row` | 4 cols → 2 (≤1080) → 1 (≤700); hatch-ruled |
-| Description + planche | `.pp-row` / `.pp-col` | side by side (1fr / 1.15fr), stacking ≤1080 |
-| Media plate | `.media-plate` / `.media-item` | 1 col inside `.pp-row`, 2 cols full-width |
+| Description + planche | `.pp-row` / `.pp-col` | side by side (1fr / 1.55fr — the planche leads), stacking ≤1080 |
+| Media plate | `.plate` / `.media-item` | one plan on screen + `.plate-strip` thumbnails |
 | Credits | `.credit-list` / `.credit-row` | role ↔ name, hatch-ruled |
 | Actions | `.pp-actions` | external link + press mailto, both `.ghost-link` |
 | Prev / next | `.pp-nav` / `.pn` | thumbnail + label + title; hatch rule on **top** |
@@ -305,5 +307,6 @@ the stripes switch to solid `--primary`.
 - Do not add a new size between `.h-lg` and the h3 tier — there is intentionally no `.h-md` in use
 - Do not use filled text for section titles — only `.em` spans within `.display` use fill
 - Do not put a blend-mode element inside a wrapper that fades with `opacity`
-- Do not give `.filter-chip` blend-mode — its active state needs a real border color
+- Do not give `.filter-chip`, `.plate-thumb` or `.plate-arrow` blend-mode — their active
+  state needs a real border color, and they fade with `opacity`
 - Do not scope `.visual` internals to `.project`; the media plate reuses them

@@ -1,3 +1,5 @@
+'use client'
+import { useState } from 'react'
 import type { Media } from '@/lib/projects'
 
 const KIND_LABEL: Record<Media['kind'], string> = {
@@ -6,37 +8,78 @@ const KIND_LABEL: Record<Media['kind'], string> = {
   video: 'Vidéo',
 }
 
-/* Planche visuelle : chaque média garde le cadrage « labo » des vignettes
-   d'archive — filet, croix de repérage, numéro de plan. */
+const pad = (n: number) => String(n).padStart(3, '0')
+
+/* Planche visuelle : un seul plan à l'écran, gardant le cadrage « labo » des
+   vignettes d'archive — filet, croix de repérage, numéro de plan. La pellicule
+   de vignettes et les flèches n'apparaissent qu'à partir de deux médias. */
 export function MediaPlate({ media }: { media: Media[] }) {
+  const [index, setIndex] = useState(0)
   if (media.length === 0) return null
 
+  const multi = media.length > 1
+  const active = media[index] ?? media[0]
+  const go = (step: number) => setIndex((n) => (n + step + media.length) % media.length)
+
   return (
-    <div className="media-plate">
-      {media.map((m, i) => (
-        <figure
-          key={m.src + i}
-          className={`media-item reveal${m.span === 'wide' ? ' is-wide' : ''}${i % 2 ? ' d1' : ''}`}
-        >
-          <div className="visual">
-            {m.kind === 'video' ? (
-              <video className="media-el" controls preload="metadata" poster={m.poster} playsInline>
-                <source src={m.src} />
-              </video>
-            ) : (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img className="media-el" src={m.src} alt={m.alt} loading="lazy" />
-            )}
-            <span className="cross c-tr" />
-            <span className="cross c-bl" />
-            <span className="frameno">{String(i + 1).padStart(3, '0')}</span>
-          </div>
-          <figcaption className="media-cap">
-            <span className="media-kind">{KIND_LABEL[m.kind]}</span>
-            <span>{m.alt}</span>
-          </figcaption>
-        </figure>
-      ))}
+    <div
+      className="plate"
+      onKeyDown={(e) => {
+        if (!multi) return
+        if (e.key === 'ArrowRight') { e.preventDefault(); go(1) }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1) }
+      }}
+    >
+      <figure className="media-item reveal">
+        <div className="visual">
+          {active.kind === 'video' ? (
+            /* la clé remonte l'élément à chaque plan : la lecture s'arrête d'elle-même */
+            <video key={active.src} className="media-el" controls preload="metadata" poster={active.poster} playsInline>
+              <source src={active.src} />
+            </video>
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img key={active.src} className="media-el" src={active.src} alt={active.alt} loading={index === 0 ? 'eager' : 'lazy'} />
+          )}
+          <span className="cross c-tr" />
+          <span className="cross c-bl" />
+          <span className="frameno">{pad(index + 1)}{multi ? ` / ${pad(media.length)}` : ''}</span>
+          {multi && (
+            <>
+              <button type="button" className="plate-arrow plate-arrow--prev" onClick={() => go(-1)} aria-label="Média précédent">
+                <span aria-hidden="true">←</span>
+              </button>
+              <button type="button" className="plate-arrow plate-arrow--next" onClick={() => go(1)} aria-label="Média suivant">
+                <span aria-hidden="true">→</span>
+              </button>
+            </>
+          )}
+        </div>
+        <figcaption className="media-cap" aria-live="polite">
+          <span className="media-kind">{KIND_LABEL[active.kind]}</span>
+          <span>{active.alt}</span>
+        </figcaption>
+      </figure>
+
+      {multi && (
+        <div className="plate-strip reveal d1" role="group" aria-label="Médias du projet">
+          {media.map((m, i) => (
+            <button
+              key={m.src + i}
+              type="button"
+              className="plate-thumb"
+              data-active={i === index}
+              aria-pressed={i === index}
+              aria-label={`${KIND_LABEL[m.kind]} ${pad(i + 1)} — ${m.alt}`}
+              onClick={() => setIndex(i)}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={m.kind === 'video' ? (m.poster ?? m.src) : m.src} alt="" loading="lazy" />
+              {m.kind === 'video' && <span className="plate-thumb-kind" aria-hidden="true">▶</span>}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
