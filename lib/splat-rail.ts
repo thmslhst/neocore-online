@@ -125,6 +125,7 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
 
   let paused = document.hidden
   document.addEventListener('visibilitychange', () => { paused = document.hidden })
+  let wasActive = false
 
   let lastW = 0, lastH = 0
   function resize(force = false) {
@@ -248,6 +249,16 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
   function frame(now: number) {
     requestAnimationFrame(frame)
     if (paused) return
+
+    /* Le splat n'appartient qu'à l'accueil : SplatCanvas bascule l'attribut à
+       chaque changement de route. On le relit ici plutôt que d'écouter un
+       événement — l'init est asynchrone et manquerait les bascules émises
+       pendant le chargement du .sog. */
+    const active = canvas.dataset.active !== 'off'
+    if (!active) { wasActive = false; return }
+    /* masqué, le canvas a une taille nulle : les resize reçus entre-temps ont
+       été ignorés, il faut donc remesurer en revenant sur l'accueil */
+    if (!wasActive) { wasActive = true; resize(true) }
 
     const t = lockT != null ? lockT : target
     if (cur < 0) cur = t

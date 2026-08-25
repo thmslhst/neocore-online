@@ -105,6 +105,8 @@ body {
   pointer-events: none;
   opacity: 0;
 }
+/* le rail applique l'opacité en inline : seul display peut le masquer */
+#splat[data-active='off'] { display: none; }
 .acid-veil {
   position: fixed; inset: 0; z-index: auto; pointer-events: none;
   background: radial-gradient(135% 100% at 50% 42%, transparent 42%, rgba(var(--bg-rgb), .55) 100%);
@@ -1116,6 +1118,8 @@ body[data-mode="dark"] .display .em {
   align-items: start;
 }
 .pp-col { min-width: 0; }
+/* crédits / fichiers : deux blocs de même poids, contrairement à description / planche */
+.pp-row-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pp-desc {
   display: grid;
   gap: clamp(16px, 2.4vh, 26px);
@@ -1196,8 +1200,8 @@ body[data-mode="dark"] .display .em {
   flex-wrap: wrap;
   gap: 14px;
   align-items: center;
+  margin-top: clamp(20px, 3.5vh, 38px);
 }
-.pp-actions .ghost-link { margin-top: clamp(26px, 4vh, 44px); }
 .pp-note { margin: 14px 0 0; }
 
 /* ---------- projet précédent / suivant ---------- */
@@ -1335,8 +1339,7 @@ body[data-mode="dark"] .display .em {
   .media-item.is-wide .visual { aspect-ratio: 3 / 2; }
   .credit-row { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 14px 2px 16px; }
   .pp-actions { display: grid; }
-  .pp-actions .ghost-link { width: 100%; justify-content: center; margin-top: 0; }
-  .pp-actions { margin-top: clamp(26px, 4vh, 44px); }
+  .pp-actions .ghost-link { width: 100%; justify-content: center; }
   .pp-nav { grid-template-columns: minmax(0, 1fr); }
   /* sur une colonne, les deux liens lisent dans le même sens */
   .pn-next { flex-direction: row; text-align: left; }

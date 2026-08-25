@@ -3,7 +3,7 @@ import type { Category, Project } from '@/lib/projects'
 
 /* Carte partagée par la section Archive de l'accueil et l'index /archive.
    Pas d'opacity/transform sur .p-meta : il contient du texte en
-   mix-blend-mode:difference (h3, .p-line, .credits). */
+   mix-blend-mode:difference (h3, .p-line). */
 export function ProjectCard({
   project,
   category,
@@ -31,7 +31,6 @@ export function ProjectCard({
           <span>{project.venue} · {project.city}</span>
         </div>
         <p className="p-summary">{project.summary}</p>
-        <div className="credits">{category.tag ?? 'Projet'}</div>
       </div>
     </Link>
   )

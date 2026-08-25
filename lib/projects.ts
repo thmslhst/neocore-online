@@ -7,13 +7,11 @@ export type Category = {
   id: CategoryId
   /* label affiché dans les filtres et le fil d'ariane */
   label: string
-  /* mention secondaire — le brief client distingue « event signature » */
-  tag?: string
   idx: string
 }
 
 export const CATEGORIES: Category[] = [
-  { id: 'creation', label: 'Création artistique', tag: 'Event signature', idx: '01' },
+  { id: 'creation', label: 'Création artistique', idx: '01' },
   { id: 'scenographie', label: 'Scénographie', idx: '02' },
   { id: 'atelier', label: 'Atelier', idx: '03' },
 ]
@@ -73,8 +71,8 @@ export const PROJECTS: Project[] = [
       "En retournant le dispositif — ce qui servait à éclairer devient l'objet éclairé — l'installation expose la machinerie du spectacle comme une pièce archéologique : câbles, consoles, faisceaux et interfaces sont étudiés pour eux-mêmes, hors de leur fonction.",
     ],
     credits: [
-      { role: 'Création', name: 'neocore' },
-      { role: 'Installation', name: 'neocore' },
+      { role: 'Création', name: 'Neocore' },
+      { role: 'Installation', name: 'Neocore' },
     ],
     cover: '/assets/archive/en_core.JPG',
     media: [
@@ -97,8 +95,8 @@ export const PROJECTS: Project[] = [
       "Le visiteur entre dans une boucle : son propre signal est capté, déformé, réémis. Ce qui revient n'est plus tout à fait ce qui a été dit. L'écho devient le sujet.",
     ],
     credits: [
-      { role: 'Création', name: 'neocore' },
-      { role: 'Installation', name: 'neocore' },
+      { role: 'Création', name: 'Neocore' },
+      { role: 'Installation', name: 'Neocore' },
     ],
     cover: '/assets/archive/echo0.png',
     media: [
@@ -121,7 +119,7 @@ export const PROJECTS: Project[] = [
       "La scénographie travaille la panne comme matériau — écrans morts, structures reprises par le végétal, lumière qui cède. La ruine n'est pas décor : c'est l'état vers lequel la salle glisse pendant la nuit.",
     ],
     credits: [
-      { role: 'Scénographie', name: 'neocore' },
+      { role: 'Scénographie', name: 'Neocore' },
       { role: 'Event', name: 'Le Flow' },
     ],
     cover: '/assets/archive/reset.jpg',

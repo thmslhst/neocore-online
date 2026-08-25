@@ -107,7 +107,7 @@ Three categories, from the client brief:
 
 | id | label | note |
 |---|---|---|
-| `creation` | Création artistique | tagged "Event signature" |
+| `creation` | Création artistique | |
 | `scenographie` | Scénographie | |
 | `atelier` | Atelier | no project yet — the index shows an empty state |
 
@@ -157,6 +157,16 @@ per-page configuration needed.
 
 Use `public/uploads/splat_web_balanced.sog`. Never swap in a `.spz` — SPZ v4 is not
 supported by web renderers.
+
+### 6. The splat belongs to the home page only
+
+Subpages (`/archive`, `/archive/[slug]`, and anything added later) render the dot
+grid alone. `SplatCanvas` stays mounted on every route — unmounting it would strand
+the rail's rAF loop and window listeners — but it sets `data-active="off"`, which
+hides `#splat` in CSS and makes `splat-rail` skip the frame (the rail reads the
+attribute each frame rather than listening for an event: its init is async and
+would miss a route change that lands mid-load). Any new route is a subpage unless
+it is `/`.
 
 ---
 

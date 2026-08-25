@@ -41,10 +41,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
       <article className="panel flush pp-top" data-screen-label={p.title}>
         <div className="wrap">
           <div className="pp-head reveal">
-            <p className="rule-head">
-              <span className="lbl">{cat.label}</span>
-              <span className="idx">{cat.idx}</span>
-            </p>
             <h1 className="display h-lg pp-title">{p.title}</h1>
           </div>
 
@@ -63,7 +59,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
             </div>
             <div className="spec-row">
               <dt className="spec-k">Nature</dt>
-              <dd className="spec-v">{cat.tag ?? cat.label}</dd>
+              <dd className="spec-v">{cat.label}</dd>
             </div>
           </dl>
         </div>
@@ -95,32 +91,41 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         </div>
       </section>
 
-      <section className="panel flush" aria-labelledby="pp-cred-h">
+      <section className="panel flush">
         <div className="wrap">
-          <p className="rule-head reveal" id="pp-cred-h">
-            <span className="lbl">Crédits</span><span className="idx">03</span>
-          </p>
-          <div className="credit-list reveal d1">
-            {p.credits.map((c) => (
-              <div className="credit-row" key={c.role + c.name}>
-                <span className="credit-role">{c.role}</span>
-                <span className="credit-name">{c.name}</span>
+          <div className="pp-row pp-row-even">
+            <div className="pp-col" aria-labelledby="pp-cred-h">
+              <p className="rule-head reveal" id="pp-cred-h">
+                <span className="lbl">Crédits</span><span className="idx">03</span>
+              </p>
+              <div className="credit-list reveal d1">
+                {p.credits.map((c) => (
+                  <div className="credit-row" key={c.role + c.name}>
+                    <span className="credit-role">{c.role}</span>
+                    <span className="credit-name">{c.name}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
 
-          <div className="pp-actions reveal d2">
-            {p.link && (
-              <a className="ghost-link" href={p.link.href} target="_blank" rel="noopener noreferrer">
-                {p.link.label} <span aria-hidden="true">↗</span>
-              </a>
-            )}
-            {/* Le brief demande un lien mail par projet pour recevoir DP, FT, visuels. */}
-            <a className="ghost-link" href={pressMailto(p)}>
-              Demander le dossier <span aria-hidden="true">→</span>
-            </a>
+            <div className="pp-col" aria-labelledby="pp-files-h">
+              <p className="rule-head reveal" id="pp-files-h">
+                <span className="lbl">Fichiers</span><span className="idx">04</span>
+              </p>
+              <div className="pp-actions reveal d1">
+                {p.link && (
+                  <a className="ghost-link" href={p.link.href} target="_blank" rel="noopener noreferrer">
+                    {p.link.label} <span aria-hidden="true">↗</span>
+                  </a>
+                )}
+                {/* Le brief demande un lien mail par projet pour recevoir DP, FT, visuels. */}
+                <a className="ghost-link" href={pressMailto(p)}>
+                  Demander le dossier <span aria-hidden="true">→</span>
+                </a>
+              </div>
+              <p className="note pp-note reveal d2">Dossier de presse · Fiche technique · Visuels HD</p>
+            </div>
           </div>
-          <p className="note pp-note reveal d2">Dossier de presse · Fiche technique · Visuels HD</p>
         </div>
       </section>
 
