@@ -12,7 +12,6 @@ function luma(hex: string): number {
   return (r * 299 + g * 587 + b * 114) / 1000
 }
 
-
 export function AcidCanvas() {
   const ref = useRef<HTMLCanvasElement>(null)
 
@@ -46,21 +45,6 @@ export function AcidCanvas() {
       acid.setPrimary(primary)
       acid.setMode(l > 150 ? 'light' : 'dark')
 
-      /* reveals */
-      root.classList.add('anim')
-      const params = new URLSearchParams(location.search)
-      if (params.has('still')) root.classList.add('still')
-
-      const reveals = [...document.querySelectorAll<HTMLElement>('.reveal')]
-      function checkReveals() {
-        const vh = window.innerHeight
-        for (const el of reveals) {
-          if (el.classList.contains('in')) continue
-          const r = el.getBoundingClientRect()
-          if (r.top < vh * 0.9 && r.bottom > -40) el.classList.add('in')
-        }
-      }
-
       let ticking = false
       function onScroll() {
         if (ticking) return
@@ -69,7 +53,6 @@ export function AcidCanvas() {
           const max = document.documentElement.scrollHeight - window.innerHeight
           const p = max > 0 ? window.scrollY / max : 0
           acid?.setProgress(p)
-          checkReveals()
           ticking = false
         })
       }
@@ -77,11 +60,8 @@ export function AcidCanvas() {
       window.addEventListener('resize', onScroll)
       onScroll()
 
-      window.addEventListener('load', () => { checkReveals(); setTimeout(checkReveals, 120) })
-      if (document.fonts?.ready) document.fonts.ready.then(() => { checkReveals() })
-      setTimeout(checkReveals, 350)
-
       /* ?sec= jump */
+      const params = new URLSearchParams(location.search)
       if (params.get('sec')) {
         const jump = () => {
           const el = document.getElementById(params.get('sec')!)

@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { ThemeToggle } from './ThemeToggle'
 
 function InlineSvg({ src, className }: { src: string; className?: string }) {
@@ -13,16 +14,32 @@ function InlineSvg({ src, className }: { src: string; className?: string }) {
   return <span className={className} ref={ref} />
 }
 
+/* Les cinq liens visent les sections de l'accueil — comportement uniforme.
+   Le préfixe « / » est nécessaire : la nav est montée dans le layout, donc rendue
+   aussi sur /archive et /archive/[slug] où une ancre nue ne pointerait vers rien.
+   L'archive complète s'atteint depuis la section elle-même (« Voir l'archive
+   complète »), pas depuis la nav.
+
+   <a> et non next/link : ce sont des fragments du même document sur l'accueil, que
+   le navigateur résout nativement via scroll-behavior: smooth — aucun routage
+   client n'est souhaitable ici. Depuis /archive, c'est un chargement de page
+   classique qui atterrit sur la bonne section. */
 const LINKS = [
-  { href: '#manifeste', n: '01', label: 'Manifeste' },
-  { href: '#adn', n: '02', label: 'Core ADN' },
-  { href: '#archive', n: '03', label: 'Archive' },
-  { href: '#contact', n: '04', label: 'Contact' },
+  { href: '/#manifeste', n: '01', label: 'Manifeste' },
+  { href: '/#adn', n: '02', label: 'Core ADN' },
+  { href: '/#archive', n: '03', label: 'Archive' },
+  { href: '/#contact', n: '04', label: 'Contact' },
 ]
 
 export function Nav() {
   const [open, setOpen] = useState(false)
   const sheetRef = useRef<HTMLDivElement>(null)
+  const pathname = usePathname()
+
+  /* Hors accueil, les liens de section n'ont plus de sens : ils renverraient
+     l'utilisateur vers une autre page pour y défiler. Les sous-pages s'orientent
+     au fil d'Ariane ; la barre ne garde que la marque et le réglage de thème. */
+  const isHome = pathname === '/'
 
   useEffect(() => {
     if (!open) return
@@ -48,10 +65,23 @@ export function Nav() {
     }
   }, [open])
 
+  if (!isHome) {
+    return (
+      <nav className="nav nav--bare">
+        <a className="nav-mark" href="/#hero" aria-label="neocore — accueil">
+          <InlineSvg src="/assets/neocore-mark.svg" className="mark" />
+        </a>
+        <div className="nav-links">
+          <ThemeToggle />
+        </div>
+      </nav>
+    )
+  }
+
   return (
     <>
       <nav className="nav">
-        <a className="nav-mark" href="#hero" aria-label="neocore — accueil" onClick={() => setOpen(false)}>
+        <a className="nav-mark" href="/#hero" aria-label="neocore — accueil" onClick={() => setOpen(false)}>
           <InlineSvg src="/assets/neocore-mark.svg" className="mark" />
         </a>
         <div className="nav-links">

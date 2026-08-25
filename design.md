@@ -10,8 +10,8 @@ Defined in `:root` in `globals.css`. Only use these — never hardcode hex value
 
 | Token | Value | Role |
 |---|---|---|
-| `--bg` | `#c3c3c8` | Page background (set at runtime by `applyScheme`) |
-| `--primary` | `var(--purple)` | Accent color, selection bg, ruled lines (set at runtime) |
+| `--bg` | `#c3c3c8` | Page background (overwritten at runtime — dark `#0a0b0d` is the boot default) |
+| `--primary` | `var(--purple)` | Accent color, selection bg, ruled lines (runtime: `#ffffff` dark / `#edeef2` light) |
 | `--accent` | `var(--primary)` | Alias — use for interactive accent |
 | `--fg` | `#2b2f35` | Default text |
 | `--fg-dim` | `#4a5057` | Secondary text, labels |
@@ -34,7 +34,7 @@ Named palette (do not use directly in components — reference semantic tokens a
 
 ## Typography
 
-Single typeface: **Onlysans** (self-hosted OTF, loaded via `next/font/local`). Four weights:
+Single typeface: **Onlysans** (self-hosted OTF, declared with `@font-face` at the top of `globals.css`). Four weights:
 
 | Weight | File |
 |---|---|
@@ -54,7 +54,11 @@ Applied via `.display` + a size modifier. These are **outlined** (filled with `-
 | Class | Size | Weight | Tracking | Usage |
 |---|---|---|---|---|
 | `.display.h-xl` | `clamp(58px, 9.4vw, 158px)` | 900 | -0.03em | Hero `h1` only |
-| `.display.h-lg` | `clamp(42px, 5.6vw, 88px)` | 900 | -0.03em | Section `h2` (CoreADN, Archive, Contact, Manifeste blockquote) |
+| `.display.h-lg` | `clamp(42px, 5.6vw, 88px)` | 900 | -0.03em | Section `h2` (CoreADN, Archive, Contact, Manifeste blockquote) and project-page `h1` |
+
+`--display-maxw` caps display width at `50vw` on desktop, widening to `68vw` below
+1180px and `100%` below 1080px. `.pp-title` narrows further (`min(100%, 16ch)`) so a
+project title stacks rather than running the full measure.
 
 #### Section sub-headings — `h3`
 
@@ -65,6 +69,7 @@ Plain text, no stroke. Size and weight vary by context.
 | Manifeste — Vision/Mission | `.manifeste-meta h3` | `clamp(26px, 2.2vw, 34px)` | 700 | -0.01em | `mix-blend-mode: difference` (same as pillar h3) |
 | CoreADN pillars | `.pillar h3` | `clamp(26px, 2.2vw, 34px)` | 700 | -0.01em | `--fg-strong` |
 | Archive cards | `.project h3` | `clamp(19px, 1.6vw, 25px)` | 800 | -0.015em | `--fg-strong` |
+| Prev/next project | `.pn-title` | `clamp(19px, 1.6vw, 25px)` | 800 | -0.015em | `--fg-strong` |
 
 Manifeste h3 and pillar h3 share identical sizing — they're the same structural tier. Archive h3 is a smaller tier (card context). The weight 800 on archive h3 compensates for the smaller size.
 
@@ -98,9 +103,14 @@ Manifeste h3 and pillar h3 share identical sizing — they're the same structura
 |---|---|---|
 | `--maxw` | `1460px` | Maximum content width |
 | `--edge` | `clamp(14px, 1.6vw, 30px)` | Nav / edge instrument margin |
-| `--pad` | `clamp(48px, 5.2vw, 96px)` | Section horizontal padding |
+| `--pad` | `clamp(22px, 5.2vw, 96px)` | Section horizontal padding |
+| `--display-maxw` | `50vw` | Max width of stroked display titles |
 
 Each section is a `.panel` (`min-height: 100svh`, padded, grid `align-content: center`). Content is wrapped in `.wrap`.
+
+`.panel.flush` drops `min-height` and tightens the vertical padding — used for the
+stacked blocks of a project page, where a full screen per block would be dead space.
+The project page header keeps the plain `.panel` so the title still gets its full-screen moment.
 
 ---
 
@@ -108,7 +118,11 @@ Each section is a `.panel` (`min-height: 100svh`, padded, grid `align-content: c
 
 ### Reveal — vertical slide
 
-All revealable elements carry `.reveal`. The `.anim` class on `<body>` enables animations (added after first interaction). `.in` marks elements that have entered the viewport.
+All revealable elements carry `.reveal`. `components/Reveals.tsx` (mounted once in the
+root layout) adds `.anim` to `<html>` to enable animations, and `.in` to elements that
+have entered the viewport. It re-runs on route change and watches the DOM with a
+`MutationObserver`, so client-rendered content — the archive category filters — reveals
+correctly. `?still` in the URL freezes everything in its revealed state.
 
 ```
 not-in: top: 14px
@@ -124,8 +138,12 @@ Staggered delays: `.d1` (+0.1s), `.d2` (+0.2s), `.d3` (+0.3s).
 
 | Strategy | Elements | Mechanism |
 |---|---|---|
-| **Opacity fade** | Non-blend elements: `.display`, `.visual`, `.ghost-link`, `.field`, `.news button`, `.f-logo` | `opacity: 0 → 1` |
-| **Color fade** | Blend-mode text: `.note`, `.lede`, `.meta-desc`, `.manifeste-meta h3`, `.lbl`, `.idx`, `.pillar h3`, `.pillar p`, `.p-idx`, `.project h3`, `.p-line`, `.credits`, `.c-label`, `.c-value`, `news label`, `.news-msg` | `color: #000 → #fff` (under `difference`, #000 = invisible, #fff = full effect) |
+| **Opacity fade** | Non-blend elements: `.display`, `.visual`, `.ghost-link`, `.field`, `.news button`, `.f-logo`, `.filter-chip` | `opacity: 0 → 1` |
+| **Color fade** | Blend-mode text: `.note`, `.lede`, `.meta-desc`, `.manifeste-meta h3`, `.lbl`, `.idx`, `.pillar h3`, `.pillar p`, `.p-idx`, `.project h3`, `.p-line`, `.credits`, `.c-label`, `.c-value`, `news label`, `.news-msg`, `.p-cat`, `.p-summary`, `.spec-k`, `.spec-v`, `.credit-role`, `.credit-name`, `.media-cap`, `.archive-empty`, `.pn-label`, `.pn-title`, `.crumbs a`, `.crumbs span` | `color: #000 → #fff` (under `difference`, #000 = invisible, #fff = full effect) |
+
+**Adding a blend-mode element takes two edits in `globals.css`:** add it to the
+`mix-blend-mode: difference` selector group, *and* to the `color: #000 !important`
+group below it. Miss the second and the element pops in instead of fading.
 
 ### Stacking context — flat is load-bearing
 
@@ -150,7 +168,10 @@ The `.em` spans inside display text (italic accent phrases) use `color: var(--pr
 
 ## Light / dark modes
 
-Toggled via `data-mode="light"` or `data-mode="dark"` on `<body>`. Applied by `acide-app.js:applyScheme()`. Overrides `--fg`, `--fg-dim`, `--fg-strong`, `--hair`, and `--hair-dim`.
+Toggled via `data-mode="light"` or `data-mode="dark"` on `<body>`. The default (dark)
+is applied by `AcidCanvas.tsx` on boot; `ThemeToggle.tsx` switches it and dispatches a
+`neocore:theme` CustomEvent so the WebGL engine follows. Overrides `--fg`, `--fg-dim`,
+`--fg-strong`, `--pewter`, `--hair`, and `--hair-dim`.
 
 Default (no attribute): inherits `:root` values.
 
@@ -179,9 +200,93 @@ Every section follows this pattern:
 
 ---
 
-## Parametric frame
+## Chamfered corners — `--curve-echo`
 
-`.frame-layer` elements receive an SVG path generated by `acide-app.js:framePath(w, h)`. Two S-curve coefficient sets (direct + mirror) produce identical organic corner shapes on all four corners. Scales with `K = min(300, w×0.30, h×0.42)`. Do not attempt to replicate in CSS — it must be JS-generated.
+The organic S-curve frame of the original prototype did **not** survive the migration;
+there is no `.frame-layer` in the app. Its echo lives in the asymmetric border-radius
+used on interactive surfaces — three corners rounded, one squared:
+
+```css
+--r: 22px;
+border-radius: calc(var(--r) * var(--curve-echo)) calc(var(--r) * var(--curve-echo))
+               var(--r) calc(var(--r) * var(--curve-echo));
+```
+
+Used by `.ghost-link` (`--r: 22px`), `.news .field` (`16px`), `.filter-chip` (`14px`).
+Set `--curve-echo: 0` on `:root` to square off the three echoed corners globally.
+
+---
+
+## Archive pages
+
+### Routes
+
+`/archive` is the index (header, category filter rail, card grid). `/archive/[slug]` is
+one page per project. Both consume `lib/projects.ts`.
+
+### `ProjectCard` — shared card
+
+Used by the home Archive section and the `/archive` index. Structure, top to bottom:
+
+| Element | Class | Treatment |
+|---|---|---|
+| Lab-framed thumbnail | `.visual` + `.visual-thumb` | opacity fade |
+| Category overline | `.p-cat` | label, +0.30em, blend |
+| Title | `h3` | 800, blend |
+| Year · venue · city | `.p-line` | 11px, +0.22em, hairline separators, blend |
+| Teaser | `.p-summary` | 13.5px, 38ch, blend |
+| Category tag | `.credits` | 12.5px italic uppercase, blend |
+
+The category sits on its **own overline**, not inside `.p-line` — three metadata items
+plus a category wrap badly in a three-column grid.
+
+### `.visual` — the lab frame
+
+Hairline border, two registration crosses (`.cross.c-tr` / `.cross.c-bl`), and a frame
+number (`.frameno`) bottom-right. Generic: archive cards and the project media plate
+both use it and only override `aspect-ratio` (4/3 cards, 16/10 plate, 16/9 wide).
+
+### Filter rail
+
+`.filter-chip` buttons carry their own colors (`--fg-dim` → `--fg-strong`) and are
+**not** blend-mode — the active state needs a real border color (`--primary`) and a
+count in accent. Below 700px the rail becomes a horizontal scroller that bleeds to the
+viewport edge rather than stacking into three rows.
+
+### Project page blocks
+
+| Block | Class | Notes |
+|---|---|---|
+| Breadcrumb | `.crumbs` | outside the panel, at the top of `<main>` |
+| Header | `.pp-head` + `.pp-title` | `rule-head` carries the category label + index |
+| Spec table | `.spec` / `.spec-row` | 4 cols → 2 (≤1080) → 1 (≤700); hatch-ruled |
+| Description + planche | `.pp-row` / `.pp-col` | side by side (1fr / 1.15fr), stacking ≤1080 |
+| Media plate | `.media-plate` / `.media-item` | 1 col inside `.pp-row`, 2 cols full-width |
+| Credits | `.credit-list` / `.credit-row` | role ↔ name, hatch-ruled |
+| Actions | `.pp-actions` | external link + press mailto, both `.ghost-link` |
+| Prev / next | `.pp-nav` / `.pn` | thumbnail + label + title; hatch rule on **top** |
+
+`.pn` is a flex row: `.pn-prev` reads thumbnail → text, `.pn-next` mirrors it with
+`row-reverse` so the thumbnail sits on the outer edge. Below 700px both revert to
+`row` so the two links read the same way.
+
+### Subpage chrome
+
+Subpages drop the section menu entirely (`.nav--bare` = mark + theme toggle) and rely
+on the breadcrumb. `.crumbs` items are blend-mode text, so the hover affordance is an
+underline — `opacity` would isolate them from the WebGL background and `color` is
+locked by the blend group's `!important`.
+
+### Diagonal hatch — the signature divider
+
+```css
+repeating-linear-gradient(-60deg, color-mix(in srgb, var(--fg) 34%, transparent) 0,
+  color-mix(in srgb, var(--fg) 34%, transparent) 1px, transparent 1px, transparent 7px)
+```
+
+Declared once for `.spec-row, .credit-row, .pn`, plus `.channel` in the contact block.
+`background-size: 100% 9px`, positioned `left bottom` (`left top` on `.pn`). On hover
+the stripes switch to solid `--primary`.
 
 ---
 
@@ -194,3 +299,6 @@ Every section follows this pattern:
 - Do not use `text-transform: uppercase` on `h3` elements — uppercase is for labels (`.note`, `.lbl`), not headings
 - Do not add a new size between `.h-lg` and the h3 tier — there is intentionally no `.h-md` in use
 - Do not use filled text for section titles — only `.em` spans within `.display` use fill
+- Do not put a blend-mode element inside a wrapper that fades with `opacity`
+- Do not give `.filter-chip` blend-mode — its active state needs a real border color
+- Do not scope `.visual` internals to `.project`; the media plate reuses them
