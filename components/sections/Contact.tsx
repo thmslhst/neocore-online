@@ -35,7 +35,7 @@ export function Contact() {
     <section className="panel" id="contact" data-prog="0.96" data-screen-label="Contact">
       <div className="wrap">
         <div className="contact-top reveal">
-          <p className="rule-head"><span className="lbl">Contact</span><span className="idx">04</span></p>
+          <p className="rule-head"><span className="lbl">Contact</span><span className="idx">05</span></p>
           <h2 className="display h-lg">Nous <span className="em">écrire.</span></h2>
         </div>
 

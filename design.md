@@ -54,7 +54,7 @@ Applied via `.display` + a size modifier. These are **outlined** (filled with `-
 | Class | Size | Weight | Tracking | Usage |
 |---|---|---|---|---|
 | `.display.h-xl` | `clamp(58px, 9.4vw, 158px)` | 900 | -0.03em | Hero `h1` only |
-| `.display.h-lg` | `clamp(42px, 5.6vw, 88px)` | 900 | -0.03em | Section `h2` (CoreADN, Archive, Contact, Manifeste blockquote) and project-page `h1` |
+| `.display.h-lg` | `clamp(42px, 5.6vw, 88px)` | 900 | -0.03em | Section `h2` (CoreADN, Archive, Events, Contact, Manifeste blockquote) and project-page `h1` |
 
 `--display-maxw` caps display width at `50vw` on desktop, widening to `68vw` below
 1180px and `100%` below 1080px. `.pp-title` narrows further (`min(100%, 16ch)`) so a
@@ -139,7 +139,7 @@ Staggered delays: `.d1` (+0.1s), `.d2` (+0.2s), `.d3` (+0.3s).
 | Strategy | Elements | Mechanism |
 |---|---|---|
 | **Opacity fade** | Non-blend elements: `.display`, `.visual`, `.ghost-link`, `.field`, `.news button`, `.f-logo`, `.filter-chip` | `opacity: 0 → 1` |
-| **Color fade** | Blend-mode text: `.note`, `.lede`, `.meta-desc`, `.manifeste-meta h3`, `.lbl`, `.idx`, `.pillar h3`, `.pillar p`, `.p-idx`, `.project h3`, `.p-line`, `.credits`, `.c-label`, `.c-value`, `news label`, `.news-msg`, `.p-cat`, `.p-summary`, `.spec-k`, `.spec-v`, `.credit-role`, `.credit-name`, `.media-cap`, `.archive-empty`, `.pn-label`, `.pn-title`, `.crumbs a`, `.crumbs span` | `color: #000 → #fff` (under `difference`, #000 = invisible, #fff = full effect) |
+| **Color fade** | Blend-mode text: `.note`, `.lede`, `.meta-desc`, `.manifeste-meta h3`, `.lbl`, `.idx`, `.pillar h3`, `.pillar p`, `.p-idx`, `.project h3`, `.p-line`, `.credits`, `.c-label`, `.c-value`, `news label`, `.news-msg`, `.p-cat`, `.p-summary`, `.spec-k`, `.spec-v`, `.credit-role`, `.credit-name`, `.media-cap`, `.archive-empty`, `.pn-label`, `.pn-title`, `.crumbs a`, `.crumbs span`, `.ev-date`, `.ev-title`, `.ev-detail`, `.ev-place`, `.ev-tag` | `color: #000 → #fff` (under `difference`, #000 = invisible, #fff = full effect) |
 
 **Adding a blend-mode element takes two edits in `globals.css`:** add it to the
 `mix-blend-mode: difference` selector group, *and* to the `color: #000 !important`
@@ -284,6 +284,46 @@ Breadcrumb type is the one label in the system that is **not** uppercase:
 the clickable ancestors. Weight is the only hierarchy lever available here, colour
 being locked by the blend group.
 
+## Events
+
+### Routes
+
+The home `#events` section shows the six freshest entries; `/events` is the full
+chronology. Both consume `lib/events.ts` and render the same `EventRow`.
+
+### `.ev-row` — the relevé line
+
+A three-column ledger line — date · intitulé · lieu — closed by the diagonal hatch,
+the same divider the project spec table uses. It is deliberately *not* a link: no
+event has a URL of its own.
+
+| Element | Class | Treatment |
+|---|---|---|
+| Date readout | `.ev-date` | 11.5px, 700 italic, +0.12em, blend |
+| Title | `.ev-title` | `clamp(16px, 1.3vw, 20px)` / 600 — the `.spec-v` / `.credit-name` tier, blend |
+| Line-up or format | `.ev-detail` | 12.5px, blend |
+| Venue · city | `.ev-place` | 11.5px, +0.16em, uppercase, right-aligned, blend |
+| Partner | `.ev-tag` | 10.5px, 700 italic, `--accent`, blend |
+
+`.ev-body` (title + detail) and `.ev-meta` (place + tag) are pure layout boxes. They
+must never take a `mix-blend-mode` themselves: a non-normal blend mode creates a
+stacking context, which would isolate their children from the WebGL background — the
+same trap as `opacity` on a wrapper.
+
+Missing days and months print as `··` rather than a made-up date. It reads as a lab
+placeholder, which is exactly what it is.
+
+Below 860px the place column drops under the title; below 700px the row is a single
+stack, date first.
+
+### Year headings
+
+`.ev-year` is a plain `.rule-head` — year in `.lbl`, entry count in `.idx` — so the
+chronology is punctuated with the same counter the sections use. `.ev-loose-head` is
+its variant for the undated "en vrac" block, stacking a `.note` gloss under the rule.
+
+---
+
 ### Diagonal hatch — the signature divider
 
 ```css
@@ -291,7 +331,8 @@ repeating-linear-gradient(-60deg, color-mix(in srgb, var(--fg) 34%, transparent)
   color-mix(in srgb, var(--fg) 34%, transparent) 1px, transparent 1px, transparent 7px)
 ```
 
-Declared once for `.spec-row, .credit-row, .pn`, plus `.channel` in the contact block.
+Declared once for `.spec-row, .credit-row, .ev-row, .pn`, plus `.channel` in the
+contact block.
 `background-size: 100% 9px`, positioned `left bottom` (`left top` on `.pn`). On hover
 the stripes switch to solid `--primary`.
 
@@ -309,4 +350,6 @@ the stripes switch to solid `--primary`.
 - Do not put a blend-mode element inside a wrapper that fades with `opacity`
 - Do not give `.filter-chip`, `.plate-thumb` or `.plate-arrow` blend-mode — their active
   state needs a real border color, and they fade with `opacity`
+- Do not give `.ev-body` or `.ev-meta` a blend-mode — a blend-mode wrapper isolates its
+  blend-mode children just as `opacity` does
 - Do not scope `.visual` internals to `.project`; the media plate reuses them

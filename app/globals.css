@@ -253,7 +253,12 @@ body {
 .flow .pn-label,
 .flow .pn-title,
 .flow .crumbs a,
-.flow .crumbs span {
+.flow .crumbs span,
+.flow .ev-date,
+.flow .ev-title,
+.flow .ev-detail,
+.flow .ev-place,
+.flow .ev-tag {
   mix-blend-mode: difference;
   color: #fff !important;
   transition: color .75s cubic-bezier(.2,.65,.25,1);
@@ -286,7 +291,12 @@ body {
 .anim:not(.still) .reveal:not(.in) .pn-label,
 .anim:not(.still) .reveal:not(.in) .pn-title,
 .anim:not(.still) .reveal.crumbs:not(.in) a,
-.anim:not(.still) .reveal.crumbs:not(.in) span {
+.anim:not(.still) .reveal.crumbs:not(.in) span,
+.anim:not(.still) .reveal:not(.in) .ev-date,
+.anim:not(.still) .reveal:not(.in) .ev-title,
+.anim:not(.still) .reveal:not(.in) .ev-detail,
+.anim:not(.still) .reveal:not(.in) .ev-place,
+.anim:not(.still) .reveal:not(.in) .ev-tag {
   color: #000 !important;
 }
 
@@ -670,7 +680,8 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue {
 @media (hover: hover) and (pointer: fine) {
   .ghost-link:hover { background: #fff; color: var(--fg-strong); border-color: var(--fg-strong); }
 }
-#archive .ghost-link {
+#archive .ghost-link,
+#events .ghost-link {
   display: flex;
   width: fit-content;
   margin: clamp(48px, 7vh, 72px) auto 0;
@@ -965,6 +976,7 @@ body[data-mode="dark"] .display .em {
 /* filet diagonal — signature partagée avec les canaux de contact */
 .spec-row,
 .credit-row,
+.ev-row,
 .pn {
   background-image: repeating-linear-gradient(
     -60deg,
@@ -1042,6 +1054,61 @@ body[data-mode="dark"] .display .em {
   font-size: clamp(15.5px, 1.2vw, 19px);
   line-height: 1.68;
   margin: clamp(20px, 4vh, 40px) 0;
+}
+
+/* ---------- events (accueil + /events) ---------- */
+.events-head { display: grid; gap: 18px; margin-bottom: clamp(28px, 5vh, 56px); }
+
+.ev-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.ev-group + .ev-group { margin-top: clamp(34px, 5.5vh, 62px); }
+.ev-year { margin-bottom: 10px; }
+/* seul l'intertitre « en vrac » porte une glose sous son filet */
+.ev-loose-head { display: grid; gap: 8px; margin-bottom: 10px; }
+
+/* date | intitulé | lieu — le relevé se lit de gauche à droite comme la table
+   de specs d'une page projet, dont il reprend le filet diagonal. */
+.ev-row {
+  display: grid;
+  grid-template-columns: minmax(0, 15ch) minmax(0, 1fr) minmax(0, 24ch);
+  align-items: baseline;
+  gap: 6px clamp(18px, 3vw, 48px);
+  padding: 16px 2px 18px;
+}
+.ev-date {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: .12em;
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+.ev-body { display: grid; gap: 6px; min-width: 0; }
+.ev-title {
+  font-size: clamp(16px, 1.3vw, 20px);
+  font-weight: 600;
+  color: var(--fg-strong);
+  overflow-wrap: break-word;
+}
+.ev-detail {
+  font-size: 12.5px;
+  line-height: 1.55;
+  letter-spacing: .04em;
+  color: var(--fg-dim);
+}
+.ev-meta { display: grid; gap: 6px; justify-items: end; text-align: right; min-width: 0; }
+.ev-place {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--fg-dim);
+}
+.ev-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: .1em;
+  color: var(--accent);
 }
 
 /* ---------- fil d'Ariane (sous-pages) ---------- */
@@ -1335,6 +1402,10 @@ body[data-mode="dark"] .display .em {
 
 /* ---------- tablette portrait ---------- */
 @media (max-width: 860px) {
+  /* le lieu passe sous l'intitulé plutôt que d'écraser les trois colonnes */
+  .ev-row { grid-template-columns: minmax(0, 13ch) minmax(0, 1fr); }
+  .ev-meta { grid-column: 2; justify-items: start; text-align: left; }
+
   .nav-links { gap: clamp(10px, 2vw, 22px); }
   .nav-links a { font-size: 11px; letter-spacing: .2em; padding: 12px 2px; }
   .manifeste-meta { gap: clamp(18px, 3vw, 32px); }
@@ -1390,6 +1461,11 @@ body[data-mode="dark"] .display .em {
   /* sur une colonne, les deux liens lisent dans le même sens */
   .pn-next { flex-direction: row; text-align: left; }
   .pn-next .pn-text { justify-items: start; }
+
+  /* events : une seule colonne, la date coiffe l'entrée */
+  .ev-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ev-meta { grid-column: 1; }
+  .ev-title { font-size: 17px; }
 
   /* filtres : rail défilant plutôt qu'un empilement de trois lignes */
   .filter-rail {

@@ -14,11 +14,12 @@ function InlineSvg({ src, className }: { src: string; className?: string }) {
   return <span className={className} ref={ref} />
 }
 
-/* Les cinq liens visent les sections de l'accueil — comportement uniforme.
+/* Les six liens (marque incluse) visent les sections de l'accueil — comportement uniforme.
    Le préfixe « / » est nécessaire : la nav est montée dans le layout, donc rendue
    aussi sur /archive et /archive/[slug] où une ancre nue ne pointerait vers rien.
-   L'archive complète s'atteint depuis la section elle-même (« Voir l'archive
-   complète »), pas depuis la nav.
+   L'archive complète et le calendrier complet s'atteignent depuis leur section
+   respective (« Voir l'archive complète », « Voir toutes les dates »), pas depuis
+   la nav.
 
    <a> et non next/link : ce sont des fragments du même document sur l'accueil, que
    le navigateur résout nativement via scroll-behavior: smooth — aucun routage
@@ -28,7 +29,8 @@ const LINKS = [
   { href: '/#manifeste', n: '01', label: 'Manifeste' },
   { href: '/#adn', n: '02', label: 'Core ADN' },
   { href: '/#archive', n: '03', label: 'Archive' },
-  { href: '/#contact', n: '04', label: 'Contact' },
+  { href: '/#events', n: '04', label: 'Events' },
+  { href: '/#contact', n: '05', label: 'Contact' },
 ]
 
 export function Nav() {

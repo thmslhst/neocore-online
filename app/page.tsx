@@ -2,6 +2,7 @@ import { Hero } from '@/components/sections/Hero'
 import { Manifeste } from '@/components/sections/Manifeste'
 import { CoreADN } from '@/components/sections/CoreADN'
 import { Archive } from '@/components/sections/Archive'
+import { Events } from '@/components/sections/Events'
 import { Contact } from '@/components/sections/Contact'
 
 export default function Home() {
@@ -12,6 +13,7 @@ export default function Home() {
         <Manifeste />
         <CoreADN />
         <Archive />
+        <Events />
         <Contact />
       </main>
 

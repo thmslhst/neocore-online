@@ -40,6 +40,8 @@ app/
   archive/
     page.tsx              — /archive index (server) → ArchiveIndex (client filters)
     [slug]/page.tsx       — /archive/[slug] project page (SSG via generateStaticParams)
+  events/
+    page.tsx              — /events — le relevé complet, groupé par année
 components/
   AcidCanvas.tsx          — WebGL dot-grid mount + theme bootstrap + scroll progress
   SplatCanvas.tsx         — gaussian splat mount
@@ -49,12 +51,14 @@ components/
   AcidCursor.tsx          — custom SVG crosshair (pointer-fine only)
   ThemeToggle.tsx         — NOX / LUX bichromie switch
   Reveals.tsx             — scroll-reveal system, shared by every route
-  sections/               — Hero, Manifeste, CoreADN, Archive, Contact
+  sections/               — Hero, Manifeste, CoreADN, Archive, Events, Contact
   archive/                — ProjectCard, ArchiveIndex, MediaPlate
+  events/                 — EventRow
 lib/
   acide-engine.ts         — dot-grid GLSL engine
   splat-rail.ts           — splat camera rail
   projects.ts             — the project content model (single source of truth)
+  events.ts               — the event content model (single source of truth)
 public/
   assets/                 — Onlysans OTFs, SVG marks, archive/ images
   uploads/                — splat_web_balanced.sog
@@ -75,19 +79,20 @@ background and instruments. Page files render only their own `<main className="f
 
 | Route | Rendering | Notes |
 |---|---|---|
-| `/` | static | Hero · Manifeste · Core ADN · Archive · Contact |
+| `/` | static | Hero · Manifeste · Core ADN · Archive · Events · Contact |
 | `/archive` | static | Index + category filters (client component) |
 | `/archive/[slug]` | SSG | One page per project in `lib/projects.ts` |
+| `/events` | static | The full chronology, grouped by year |
 
 **The section menu renders on the home page only.** On `/archive` and
 `/archive/[slug]` `Nav` switches to `.nav--bare` (mark + theme toggle, no links, no
 burger, no sheet) and `Breadcrumb` takes over orientation — scrolling a visitor back
 to the home page to reach a section is disorienting from a subpage.
 
-On the home page all five links (mark included) point at sections — `/#hero`,
-`/#manifeste`, `/#adn`, `/#archive`, `/#contact` — so every one of them scrolls.
-`/archive` is reached from the "Voir l'archive complète" link inside the Archive
-section, not from the nav.
+On the home page all six links (mark included) point at sections — `/#hero`,
+`/#manifeste`, `/#adn`, `/#archive`, `/#events`, `/#contact` — so every one of them
+scrolls. `/archive` and `/events` are reached from the "Voir l'archive complète" and
+"Voir toutes les dates" links inside their own section, not from the nav.
 
 They are plain `<a>`, not `next/link`: on the home page these are same-document
 fragments the browser resolves natively via `scroll-behavior: smooth`. The leading
@@ -119,6 +124,38 @@ mailto that requests the dossier de presse / fiche technique / HD visuals.
 **Open with the client:** exact dates are placeholders (`'2025'`), no project has an
 external `link` yet, and there are no video or croquis assets — the types and UI
 support all three, the data does not fill them in.
+
+---
+
+## Content model — `lib/events.ts`
+
+Single source of truth for the home Events section and the `/events` page. Two arrays
+of the same `EventEntry` shape:
+
+- `EVENTS` — everything with a date. Written in any order; `sortedEvents()` reclasses.
+- `LOOSE_EVENTS` — the early years, dates never recorded. Same shape with `start: ''`,
+  so one type and one component cover both.
+
+`start` / `end` are **partial ISO**: `'YYYY-MM-DD'`, `'YYYY-MM'`, `'YYYY'` or `''`.
+The client's list leaves plenty of days and months at `00/00`, and inventing an exact
+date would be worse than admitting the gap — `formatEventDate()` renders the missing
+fields as `··` (`··.07.2023`, `··.··.2028`). A missing month or day sorts to the *end*
+of its period (`sortKey()` pads with `12` / `31`) so a date still to be confirmed opens
+its year instead of closing it.
+
+`latestEvents(n)` feeds the home section. It is a plain descending slice, **not** a
+filter on today's date: the site is statically exported, so `new Date()` would freeze
+"today" at build time and the section would silently rot.
+
+**Open with the client:**
+- The source list carried internal notes ("photos à récupérer", "dossier de presse à
+  récup", "exploitation enCORE par Machine Sauvage") — left out of the data, as they
+  are production memos rather than public copy.
+- `Sur la Celette` is spelled "Sur la Celettes" on the 2024 line of the source list and
+  "Sur la Celette" on the 2027 one; normalised to the latter for both.
+- No event links to a project page. `lib/events.ts` and `lib/projects.ts` are separate
+  models with no join — several events (RE:SET, L'envers de la fête, Nuit des Bassins)
+  correspond to an archived project and could be cross-linked later.
 
 ---
 
@@ -181,7 +218,11 @@ it is `/`.
   through the same stage; the `<video>` is keyed on `src` so switching plans stops
   playback.
 - The diagonal hatch rule (`repeating-linear-gradient(-60deg, …)`) is the signature
-  divider — used by `.channel`, `.spec-row`, `.credit-row`, `.pn`.
+  divider — used by `.channel`, `.spec-row`, `.credit-row`, `.ev-row`, `.pn`.
+- `EventRow` is shared by the home Events section and the `/events` page. `.ev-body`
+  and `.ev-meta` are pure layout boxes: the blend text (`.ev-date`, `.ev-title`,
+  `.ev-detail`, `.ev-place`, `.ev-tag`) must stay a leaf of the root stacking context,
+  so neither wrapper may take a `mix-blend-mode` of its own.
 - `.panel` is a full-screen section; `.panel.flush` drops `min-height` for the
   stacked blocks of a subpage. `.panel.flush.pp-top` additionally trims the top
   padding — it is the first panel after a breadcrumb, which already clears the nav.
