@@ -1,6 +1,6 @@
 import type { EventEntry } from '@/lib/events'
 import type { Project } from '@/lib/projects'
-import { client } from './client'
+import { sanityFetch } from './client'
 
 /* Les images remontent en URL d'asset : lib/image.ts y accroche les paramètres
    de largeur du CDN Sanity. */
@@ -52,13 +52,13 @@ function toEvent(raw: RawEvent): EventEntry {
 }
 
 export async function getProjects(): Promise<Project[]> {
-  return client.fetch<Project[]>(`*[_type == "project" && defined(slug.current)] | order(order asc) {${PROJECT_FIELDS}}`)
+  return sanityFetch<Project[]>(`*[_type == "project" && defined(slug.current)] | order(order asc) {${PROJECT_FIELDS}}`)
 }
 
 /* Les dates non consignées sont tenues à part : sortedEvents() ne les classe pas
    et la page /events les regroupe en fin de relevé. */
 export async function getEvents(): Promise<{ dated: EventEntry[]; loose: EventEntry[] }> {
-  const raw = await client.fetch<RawEvent[]>(`*[_type == "event"]{${EVENT_FIELDS}}`)
+  const raw = await sanityFetch<RawEvent[]>(`*[_type == "event"]{${EVENT_FIELDS}}`)
   const all = raw.map(toEvent)
   return {
     dated: all.filter((e) => e.start !== ''),
@@ -91,7 +91,7 @@ export type Home = {
 }
 
 export async function getHome(): Promise<Home> {
-  const home = await client.fetch<Home | null>(`*[_type == "home"][0]`)
+  const home = await sanityFetch<Home | null>(`*[_type == "home"][0]`)
   if (!home) throw new Error("Aucun document « Page d'accueil » dans Sanity — lancer scripts/seed.ts")
   return home
 }

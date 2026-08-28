@@ -7,6 +7,8 @@ import { categoryOf, neighbours, pressMailto } from '@/lib/projects'
 import { getProjects } from '@/lib/sanity/queries'
 import { imgSrc, imgSrcSet } from '@/lib/image'
 
+/* Next analyse cette valeur statiquement : littéral obligatoire. À garder
+   alignée sur la constante du même nom dans lib/sanity/client.ts. */
 export const revalidate = 60
 
 /* Un projet ajouté dans le CMS entre deux builds n'est pas listé ici : il est

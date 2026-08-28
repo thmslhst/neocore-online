@@ -9,6 +9,8 @@ export const metadata: Metadata = {
     "L'archive de neocore — créations artistiques, scénographies et ateliers du laboratoire techno-archéologique.",
 }
 
+/* Next analyse cette valeur statiquement : littéral obligatoire. À garder
+   alignée sur la constante du même nom dans lib/sanity/client.ts. */
 export const revalidate = 60
 
 export default async function ArchivePage() {

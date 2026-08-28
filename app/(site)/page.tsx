@@ -6,6 +6,8 @@ import { Events } from '@/components/sections/Events'
 import { Contact } from '@/components/sections/Contact'
 import { getEvents, getHome, getProjects } from '@/lib/sanity/queries'
 
+/* Next analyse cette valeur statiquement : littéral obligatoire. À garder
+   alignée sur la constante du même nom dans lib/sanity/client.ts. */
 export const revalidate = 60
 
 /* L'ordre des sections et les valeurs data-prog restent en dur : ils pilotent le
