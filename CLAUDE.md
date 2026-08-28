@@ -37,6 +37,10 @@ app/
   layout.tsx              — html/body + shared chrome (canvases, nav, cursor, reveals)
   page.tsx                — home: the five scroll-linked sections
   globals.css             — the entire stylesheet
+  favicon.ico             — 16/32/48, Next file convention
+  icon.svg                — tab icon, NOX plate
+  apple-icon.png          — 180×180, opaque background
+  manifest.ts             — the webmanifest (MetadataRoute.Manifest)
   archive/
     page.tsx              — /archive index (server) → ArchiveIndex (client filters)
     [slug]/page.tsx       — /archive/[slug] project page (SSG via generateStaticParams)
@@ -60,7 +64,7 @@ lib/
   projects.ts             — the project content model (single source of truth)
   events.ts               — the event content model (single source of truth)
 public/
-  assets/                 — Onlysans OTFs, SVG marks, archive/ images
+  assets/                 — Onlysans OTFs, SVG marks, PWA icons, archive/ images
   uploads/                — splat_web_balanced.sog
 ```
 
@@ -195,7 +199,23 @@ per-page configuration needed.
 Use `public/uploads/splat_web_balanced.sog`. Never swap in a `.spz` — SPZ v4 is not
 supported by web renderers.
 
-### 6. The splat belongs to the home page only
+### 6. The icons carry their own background
+
+`favicon.ico`, `icon.svg` and `apple-icon.png` sit in `app/` — Next's metadata file
+convention picks them up and emits the `<link>` tags, so nothing is declared in
+`layout.tsx`. All of them are generated from `public/assets/neocore-mark.svg` on an
+opaque `#0a0b0d` plate, in white: the mark alone is black-on-transparent, and iOS
+composites a transparent `apple-touch-icon` onto black, which would render it
+invisible on the home screen. Same reason the SVG is not left at `currentColor` —
+a favicon has no page to inherit a colour from.
+
+`app/manifest.ts` points at `public/assets/icon-{192,512}.png` (`any`) and
+`icon-maskable-512.png` (`maskable`). The maskable variant frames the mark smaller
+because Android crops to the inner 80 % circle; do not serve one file for both
+purposes. Regenerate the whole set together — a mismatch between the tab icon and
+the installed icon is the usual failure here.
+
+### 7. The splat belongs to the home page only
 
 Subpages (`/archive`, `/archive/[slug]`, and anything added later) render the dot
 grid alone. `SplatCanvas` stays mounted on every route — unmounting it would strand
