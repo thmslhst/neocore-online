@@ -6,7 +6,7 @@ import { getProjects } from '@/lib/sanity/queries'
 export const metadata: Metadata = {
   title: 'Archive',
   description:
-    "L'archive de neocore — créations artistiques, scénographies et ateliers du laboratoire techno-archéologique.",
+    "L'archive de Neocore — créations artistiques, scénographies et ateliers du laboratoire techno-archéologique.",
 }
 
 export default async function ArchivePage() {

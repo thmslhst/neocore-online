@@ -2,7 +2,7 @@
 
 ## Project overview
 
-**neocore** is a visual arts collective website. It presents the collective as a
+**Neocore** is a visual arts collective website. It presents the collective as a
 "techno-archeological laboratory" — a space where technology, light, and digital
 ruins are studied as artistic medium. The site is in French (`lang="fr"`). Do not
 translate the copy.

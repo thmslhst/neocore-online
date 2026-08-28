@@ -7,7 +7,7 @@ import { getEvents } from '@/lib/sanity/queries'
 export const metadata: Metadata = {
   title: 'Events',
   description:
-    "Toutes les dates de neocore — soirées, festivals, expositions et scénographies, année par année.",
+    "Toutes les dates de Neocore — soirées, festivals, expositions et scénographies, année par année.",
 }
 
 export default async function EventsPage() {

@@ -71,7 +71,7 @@ export function Nav() {
   if (!isHome) {
     return (
       <nav className="nav nav--bare">
-        <a className="nav-mark" href="/#hero" aria-label="neocore — accueil">
+        <a className="nav-mark" href="/#hero" aria-label="Neocore — accueil">
           <InlineSvg src="/assets/neocore-mark.svg" className="mark" />
         </a>
         <div className="nav-links">
@@ -84,7 +84,7 @@ export function Nav() {
   return (
     <>
       <nav className="nav">
-        <a className="nav-mark" href="/#hero" aria-label="neocore — accueil" onClick={() => setOpen(false)}>
+        <a className="nav-mark" href="/#hero" aria-label="Neocore — accueil" onClick={() => setOpen(false)}>
           <InlineSvg src="/assets/neocore-mark.svg" className="mark" />
         </a>
         <div className="nav-links">

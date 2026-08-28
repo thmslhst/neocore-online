@@ -3,10 +3,10 @@ import type { Metadata, Viewport } from 'next'
 export const metadata: Metadata = {
   metadataBase: new URL('https://neocore.org'),
   title: {
-    default: 'neocore',
-    template: '%s — neocore',
+    default: 'Neocore',
+    template: '%s — Neocore',
   },
-  description: 'neocore — collectif d\'arts visuels. Laboratoire techno-archéologique : la lumière et la technologie comme médium.',
+  description: 'Neocore — collectif d\'arts visuels. Laboratoire techno-archéologique : la lumière et la technologie comme médium.',
 }
 
 /* viewportFit: cover — le fond WebGL doit peindre sous les encoches / la barre d'accueil. */

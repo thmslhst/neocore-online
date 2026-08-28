@@ -7,7 +7,7 @@ import { structure } from './sanity/structure'
 
 export default defineConfig({
   name: 'neocore',
-  title: 'neocore',
+  title: 'Neocore',
   basePath: '/studio',
   projectId,
   dataset,

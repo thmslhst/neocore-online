@@ -68,7 +68,7 @@ export const CONTACT_EMAIL = 'contact@neocore.org'
 /* Le brief demande un lien mail par projet pour recevoir dossier de presse,
    fiche technique, etc. — sujet et corps pré-remplis. */
 export function pressMailto(p: Project): string {
-  const subject = `[neocore] ${p.title} — demande de dossier`
+  const subject = `[Neocore] ${p.title} — demande de dossier`
   const body = [
     `Bonjour,`,
     ``,
