@@ -10,10 +10,6 @@ export const metadata: Metadata = {
     "Toutes les dates de neocore — soirées, festivals, expositions et scénographies, année par année.",
 }
 
-/* Next analyse cette valeur statiquement : littéral obligatoire. À garder
-   alignée sur la constante du même nom dans lib/sanity/client.ts. */
-export const revalidate = 60
-
 export default async function EventsPage() {
   const { dated, loose } = await getEvents()
   const groups = eventsByYear(dated)
