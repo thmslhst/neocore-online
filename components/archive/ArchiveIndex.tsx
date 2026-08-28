@@ -1,20 +1,20 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { CATEGORIES, PROJECTS, categoryOf, type CategoryId } from '@/lib/projects'
+import { CATEGORIES, categoryOf, type CategoryId, type Project } from '@/lib/projects'
 import { ProjectCard } from './ProjectCard'
 
 type Filter = CategoryId | 'all'
 
-export function ArchiveIndex() {
+export function ArchiveIndex({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState<Filter>('all')
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: PROJECTS.length }
-    for (const cat of CATEGORIES) c[cat.id] = PROJECTS.filter((p) => p.category === cat.id).length
+    const c: Record<string, number> = { all: projects.length }
+    for (const cat of CATEGORIES) c[cat.id] = projects.filter((p) => p.category === cat.id).length
     return c
-  }, [])
+  }, [projects])
 
-  const shown = filter === 'all' ? PROJECTS : PROJECTS.filter((p) => p.category === filter)
+  const shown = filter === 'all' ? projects : projects.filter((p) => p.category === filter)
 
   return (
     <>

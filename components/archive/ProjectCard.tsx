@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { Category, Project } from '@/lib/projects'
+import { imgSrc, imgSrcSet } from '@/lib/image'
 
 /* Carte partagée par la section Archive de l'accueil et l'index /archive.
    Pas d'opacity/transform sur .p-meta : il contient du texte en
@@ -17,10 +18,16 @@ export function ProjectCard({
     <Link className={`project reveal${delay ? ' ' + delay : ''}`} href={`/archive/${project.slug}`}>
       <div className="visual">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={project.cover} alt={project.title} className="visual-thumb" />
+        <img
+          src={imgSrc(project.cover, 960)}
+          srcSet={imgSrcSet(project.cover)}
+          sizes="(max-width: 720px) 100vw, 33vw"
+          alt={project.coverAlt || project.title}
+          className="visual-thumb"
+        />
         <span className="cross c-tr" />
         <span className="cross c-bl" />
-        <span className="frameno">{project.frame}</span>
+        {project.frame && <span className="frameno">{project.frame}</span>}
       </div>
       <div className="p-meta">
         <span className="p-cat">{category.label}</span>

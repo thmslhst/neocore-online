@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { ArchiveIndex } from '@/components/archive/ArchiveIndex'
+import { getProjects } from '@/lib/sanity/queries'
 
 export const metadata: Metadata = {
   title: 'Archive',
@@ -8,7 +9,11 @@ export const metadata: Metadata = {
     "L'archive de neocore — créations artistiques, scénographies et ateliers du laboratoire techno-archéologique.",
 }
 
-export default function ArchivePage() {
+export const revalidate = 60
+
+export default async function ArchivePage() {
+  const projects = await getProjects()
+
   return (
     <main className="flow">
       <Breadcrumb items={[{ label: 'Accueil', href: '/' }, { label: 'Archive' }]} />
@@ -26,7 +31,7 @@ export default function ArchivePage() {
             </p>
           </div>
 
-          <ArchiveIndex />
+          <ArchiveIndex projects={projects} />
         </div>
       </section>
     </main>
