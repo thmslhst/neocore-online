@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { EventRow } from '@/components/events/EventRow'
-import { EVENTS, LOOSE_EVENTS, eventsByYear, eventKey } from '@/lib/events'
+import { eventsByYear, eventKey } from '@/lib/events'
+import { getEvents } from '@/lib/sanity/queries'
 
 export const metadata: Metadata = {
   title: 'Events',
@@ -9,9 +10,10 @@ export const metadata: Metadata = {
     "Toutes les dates de neocore — soirées, festivals, expositions et scénographies, année par année.",
 }
 
-export default function EventsPage() {
-  const groups = eventsByYear()
-  const total = EVENTS.length + LOOSE_EVENTS.length
+export default async function EventsPage() {
+  const { dated, loose } = await getEvents()
+  const groups = eventsByYear(dated)
+  const total = dated.length + loose.length
 
   return (
     <main className="flow">
@@ -48,12 +50,12 @@ export default function EventsPage() {
             <div className="ev-loose-head reveal">
               <p className="rule-head">
                 <span className="lbl">En vrac</span>
-                <span className="idx">{String(LOOSE_EVENTS.length).padStart(2, '0')}</span>
+                <span className="idx">{String(loose.length).padStart(2, '0')}</span>
               </p>
               <p className="note">Premières années — dates non consignées</p>
             </div>
             <ol className="ev-list">
-              {LOOSE_EVENTS.map((e, i) => (
+              {loose.map((e, i) => (
                 <EventRow key={eventKey(e, i)} event={e} delay={['', 'd1', 'd2'][i % 3]} />
               ))}
             </ol>

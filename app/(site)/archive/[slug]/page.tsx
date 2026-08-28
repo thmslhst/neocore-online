@@ -3,30 +3,36 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { MediaPlate } from '@/components/archive/MediaPlate'
-import { PROJECTS, categoryOf, neighbours, pressMailto, projectBySlug } from '@/lib/projects'
+import { categoryOf, neighbours, pressMailto } from '@/lib/projects'
+import { getProjects } from '@/lib/sanity/queries'
+import { imgSrc, imgSrcSet } from '@/lib/image'
 
-export function generateStaticParams() {
-  return PROJECTS.map((p) => ({ slug: p.slug }))
+/* Un projet ajouté dans le CMS entre deux builds n'est pas listé ici : il est
+   rendu à la demande, dynamicParams étant actif par défaut. */
+export async function generateStaticParams() {
+  const projects = await getProjects()
+  return projects.map((p) => ({ slug: p.slug }))
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
-  const p = projectBySlug(slug)
+  const p = (await getProjects()).find((x) => x.slug === slug)
   if (!p) return { title: 'Projet introuvable' }
   return {
     title: p.title,
     description: p.summary,
-    openGraph: { title: `${p.title} — neocore`, description: p.summary, images: [p.cover] },
+    openGraph: { title: `${p.title} — neocore`, description: p.summary, images: [imgSrc(p.cover, 1280)] },
   }
 }
 
 export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const p = projectBySlug(slug)
+  const projects = await getProjects()
+  const p = projects.find((x) => x.slug === slug)
   if (!p) notFound()
 
   const cat = categoryOf(p.category)
-  const { prev, next } = neighbours(p.slug)
+  const { prev, next } = neighbours(projects, p.slug)
 
   return (
     <main className="flow">
@@ -136,7 +142,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
               {prev ? (
                 <Link className="pn pn-prev" href={`/archive/${prev.slug}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="pn-thumb" src={prev.cover} alt="" aria-hidden="true" />
+                  <img
+                    className="pn-thumb"
+                    src={imgSrc(prev.cover, 320)}
+                    srcSet={imgSrcSet(prev.cover)}
+                    sizes="120px"
+                    alt=""
+                    aria-hidden="true"
+                  />
                   <span className="pn-text">
                     <span className="pn-label"><span aria-hidden="true">←</span> Précédent</span>
                     <span className="pn-title">{prev.title}</span>
@@ -146,7 +159,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
               {next ? (
                 <Link className="pn pn-next" href={`/archive/${next.slug}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="pn-thumb" src={next.cover} alt="" aria-hidden="true" />
+                  <img
+                    className="pn-thumb"
+                    src={imgSrc(next.cover, 320)}
+                    srcSet={imgSrcSet(next.cover)}
+                    sizes="120px"
+                    alt=""
+                    aria-hidden="true"
+                  />
                   <span className="pn-text">
                     <span className="pn-label">Suivant <span aria-hidden="true">→</span></span>
                     <span className="pn-title">{next.title}</span>

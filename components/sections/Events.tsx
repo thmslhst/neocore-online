@@ -1,17 +1,19 @@
 import Link from 'next/link'
-import { latestEvents, eventKey } from '@/lib/events'
+import { latestEvents, eventKey, type EventEntry } from '@/lib/events'
+import type { Home } from '@/lib/sanity/queries'
 import { EventRow } from '@/components/events/EventRow'
+import { EmText } from './EmText'
 
-export function Events() {
-  const latest = latestEvents(6)
+export function Events({ home, events }: { home: Home; events: EventEntry[] }) {
+  const latest = latestEvents(events, 6)
 
   return (
     <section className="panel" id="events" data-prog="0.85" data-screen-label="Events">
       <div className="wrap">
         <div className="events-head reveal">
-          <p className="rule-head"><span className="lbl">Events</span><span className="idx">04</span></p>
+          <p className="rule-head"><span className="lbl">{home.eventsLabel}</span><span className="idx">04</span></p>
           <h2 className="display h-lg" style={{ marginTop: 16 }}>
-            Où nous <span className="em">trouver.</span>
+            <EmText value={home.eventsHeading} />
           </h2>
         </div>
 
@@ -22,7 +24,7 @@ export function Events() {
         </ol>
 
         <Link className="ghost-link reveal" href="/events">
-          Voir toutes les dates <span aria-hidden="true">→</span>
+          {home.eventsCta} <span aria-hidden="true">→</span>
         </Link>
       </div>
     </section>

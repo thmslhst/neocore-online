@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import type { Media } from '@/lib/projects'
+import { imgSrc, imgSrcSet } from '@/lib/image'
 
 const KIND_LABEL: Record<Media['kind'], string> = {
   photo: 'Photo',
@@ -34,12 +35,20 @@ export function MediaPlate({ media }: { media: Media[] }) {
         <div className="visual">
           {active.kind === 'video' ? (
             /* la clé remonte l'élément à chaque plan : la lecture s'arrête d'elle-même */
-            <video key={active.src} className="media-el" controls preload="metadata" poster={active.poster} playsInline>
+            <video key={active.src} className="media-el" controls preload="metadata" poster={active.poster ? imgSrc(active.poster, 1280) : undefined} playsInline>
               <source src={active.src} />
             </video>
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img key={active.src} className="media-el" src={active.src} alt={active.alt} loading={index === 0 ? 'eager' : 'lazy'} />
+            <img
+              key={active.src}
+              className="media-el"
+              src={imgSrc(active.src, 1280)}
+              srcSet={imgSrcSet(active.src)}
+              sizes="(max-width: 960px) 100vw, 50vw"
+              alt={active.alt}
+              loading={index === 0 ? 'eager' : 'lazy'}
+            />
           )}
           <span className="cross c-tr" />
           <span className="cross c-bl" />
@@ -73,8 +82,11 @@ export function MediaPlate({ media }: { media: Media[] }) {
               aria-label={`${KIND_LABEL[m.kind]} ${pad(i + 1)} — ${m.alt}`}
               onClick={() => setIndex(i)}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={m.kind === 'video' ? (m.poster ?? m.src) : m.src} alt="" loading="lazy" />
+              {/* une vidéo sans image d'attente n'a pas de vignette : m.src est un fichier vidéo */}
+              {(m.kind === 'video' ? m.poster : m.src) && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={imgSrc((m.kind === 'video' ? m.poster : m.src) as string, 240)} alt="" loading="lazy" />
+              )}
               {m.kind === 'video' && <span className="plate-thumb-kind" aria-hidden="true">▶</span>}
             </button>
           ))}

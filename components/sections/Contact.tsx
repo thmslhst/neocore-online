@@ -1,5 +1,7 @@
 'use client'
 import { useEffect, useRef } from 'react'
+import type { Home } from '@/lib/sanity/queries'
+import { EmText } from './EmText'
 
 function FooterLogo() {
   const ref = useRef<HTMLDivElement>(null)
@@ -12,9 +14,12 @@ function FooterLogo() {
   return <div className="f-logo" ref={ref} />
 }
 
-export function Contact() {
+const isExternal = (href: string) => /^https?:\/\//.test(href)
+
+export function Contact({ home }: { home: Home }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const msgRef = useRef<HTMLDivElement>(null)
+  const news = home.newsletter
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -35,38 +40,33 @@ export function Contact() {
     <section className="panel" id="contact" data-prog="0.96" data-screen-label="Contact">
       <div className="wrap">
         <div className="contact-top reveal">
-          <p className="rule-head"><span className="lbl">Contact</span><span className="idx">05</span></p>
-          <h2 className="display h-lg">Nous <span className="em">écrire.</span></h2>
+          <p className="rule-head"><span className="lbl">{home.contactLabel}</span><span className="idx">05</span></p>
+          <h2 className="display h-lg"><EmText value={home.contactHeading} /></h2>
         </div>
 
         <div className="contact-grid">
           <div className="contact-channels reveal d1">
-            <a className="channel" href="mailto:contact@neocore.org">
-              <span className="c-label">Email</span>
-              <span className="c-value">contact@neocore.org</span>
-            </a>
-            <a className="channel" href="https://instagram.com/neocore_online" target="_blank" rel="noopener noreferrer">
-              <span className="c-label">Instagram</span>
-              <span className="c-value">@neocore_online</span>
-            </a>
-            <a className="channel" href="#archive">
-              <span className="c-label">Pro — dossier de presse</span>
-              <span className="c-value">Télécharger le DP ↗</span>
-            </a>
-            <a className="channel" href="#archive">
-              <span className="c-label">Pro — fiches techniques</span>
-              <span className="c-value">Portfolio PDF ↗</span>
-            </a>
+            {home.channels.map((c) => (
+              <a
+                key={c.label}
+                className="channel"
+                href={c.href}
+                {...(isExternal(c.href) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                <span className="c-label">{c.label}</span>
+                <span className="c-value">{c.value}</span>
+              </a>
+            ))}
           </div>
 
           <form className="news reveal d2" onSubmit={handleSubmit}>
-            <label htmlFor="news-mail">NEWSLETTER</label>
+            <label htmlFor="news-mail">{news.label}</label>
             <div className="field">
-              <input ref={inputRef} id="news-mail" type="email" placeholder="votre@email.fr" required />
-              <button type="submit">S&apos;abonner</button>
+              <input ref={inputRef} id="news-mail" type="email" placeholder={news.placeholder} required />
+              <button type="submit">{news.button}</button>
             </div>
             <div className="news-msg" ref={msgRef} />
-            <p className="note" style={{ margin: '8px 0 0' }}>EXPOSITIONS · WORKSHOPS · EVENTS</p>
+            <p className="note" style={{ margin: '8px 0 0' }}>{news.note}</p>
           </form>
         </div>
 

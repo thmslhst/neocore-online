@@ -5,3 +5,5 @@ tsconfig.tsbuildinfo
 
 .claude/*
 !.claude/launch.json
+
+.env*.local

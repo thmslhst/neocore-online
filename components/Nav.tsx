@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { ThemeToggle } from './ThemeToggle'
+import { CONTACT_EMAIL } from '@/lib/projects'
 
 function InlineSvg({ src, className }: { src: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -117,7 +118,7 @@ export function Nav() {
           </a>
         ))}
         <div className="sheet-foot">
-          <span className="note">contact@neocore.org</span>
+          <span className="note">{CONTACT_EMAIL}</span>
         </div>
       </div>
     </>
