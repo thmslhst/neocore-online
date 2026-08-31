@@ -20,6 +20,7 @@ animation, and the blend-mode rules.
 ## Stack
 
 - Next.js 15 (App Router) · React 18 · TypeScript strict
+- Sanity v4 as the CMS, Studio embedded at `/studio` via `next-sanity`
 - Three.js + `@sparkjsdev/spark`, imported lazily inside `useEffect` (client only)
 - Raw CSS in a single `app/globals.css` — no component library, no CSS modules
 - Onlysans OTF self-hosted via `@font-face` in `globals.css` (not `next/font`)
@@ -28,53 +29,84 @@ animation, and the blend-mode rules.
 npm run dev
 ```
 
+Copy `.env.example` to `.env.local` first — without `NEXT_PUBLIC_SANITY_PROJECT_ID`
+and `NEXT_PUBLIC_SANITY_DATASET` nothing renders, `lib/sanity/env.ts` throws on
+purpose rather than letting a build succeed against an empty dataset. Both are
+public and survive the transfer of the Sanity project to the client's organisation.
+`SANITY_API_WRITE_TOKEN` is local-only, used by `npm run seed`; never set it on Vercel.
+
 ---
 
 ## Structure
 
 ```
 app/
-  layout.tsx              — html/body + shared chrome (canvases, nav, cursor, reveals)
-  page.tsx                — home: the five scroll-linked sections
+  layout.tsx              — html/body only, plus generateMetadata / viewport
   globals.css             — the entire stylesheet
   favicon.ico             — 16/32/48, Next file convention
   icon.svg                — tab icon, NOX plate
   apple-icon.png          — 180×180, opaque background
-  manifest.ts             — the webmanifest (MetadataRoute.Manifest)
-  archive/
-    page.tsx              — /archive index (server) → ArchiveIndex (client filters)
-    [slug]/page.tsx       — /archive/[slug] project page (SSG via generateStaticParams)
-  events/
-    page.tsx              — /events — le relevé complet, groupé par année
+  manifest.ts             — the webmanifest (MetadataRoute.Manifest), titles from Sanity
+  (site)/                 — route group: every page that wears the shared chrome
+    layout.tsx            — canvases, nav, cursor, reveals
+    page.tsx              — home: the six scroll-linked sections
+    archive/
+      page.tsx            — /archive index (server) → ArchiveIndex (client filters)
+      [slug]/page.tsx     — /archive/[slug] project page (generateStaticParams)
+    events/
+      page.tsx            — /events — le relevé complet, groupé par année
+  studio/[[...tool]]/     — the embedded Studio: page.tsx + Studio.tsx ('use client')
 components/
   AcidCanvas.tsx          — WebGL dot-grid mount + theme bootstrap + scroll progress
   SplatCanvas.tsx         — gaussian splat mount
   AcidVeil.tsx            — radial-gradient overlay
   Nav.tsx                 — fixed nav + mobile sheet
+  Breadcrumb.tsx          — subpage orientation, sits above the first panel
   EdgeIndicators.tsx      — Rotation / Scroll lab readouts
   AcidCursor.tsx          — custom SVG crosshair (pointer-fine only)
   ThemeToggle.tsx         — NOX / LUX bichromie switch
   Reveals.tsx             — scroll-reveal system, shared by every route
-  sections/               — Hero, Manifeste, CoreADN, Archive, Events, Contact
+  sections/               — Hero, Manifeste, CoreADN, Archive, Events, Contact, EmText
   archive/                — ProjectCard, ArchiveIndex, MediaPlate
   events/                 — EventRow
 lib/
   acide-engine.ts         — dot-grid GLSL engine
   splat-rail.ts           — splat camera rail
-  projects.ts             — the project content model (single source of truth)
-  events.ts               — the event content model (single source of truth)
+  projects.ts             — project types + read helpers (no data)
+  events.ts               — event types + date/sort helpers (no data)
+  image.ts                — Sanity image URLs — imgSrc / imgSrcSet
+  metadata.ts             — pageMetadata(), SITE_NAME
+  sanity/
+    env.ts                — projectId / dataset / apiVersion, throws when unset
+    client.ts             — the fetch wrapper and the caching rules
+    queries.ts            — GROQ + the shapes the pages read, and their fallbacks
+sanity/
+  schemas/                — project, event, home, page, settings, emphasis
+  structure.ts            — the Studio's « Contenu » list
+sanity.config.ts          — Studio config: basePath /studio, singleton guards
+scripts/
+  seed.ts                 — one-off import of the frozen content into Sanity
+  legacy-content.ts       — the frozen PROJECTS / EVENTS arrays, seed-only
 public/
   assets/                 — Onlysans OTFs, SVG marks, PWA icons, archive/ images
   uploads/                — splat_web_balanced.sog
 ```
 
-### Shared chrome lives in `layout.tsx`
+### Shared chrome lives in `app/(site)/layout.tsx`
 
 `AcidCanvas`, `SplatCanvas`, `AcidVeil`, `Nav`, `EdgeIndicators`, `AcidCursor` and
-`Reveals` are mounted once in the root layout so every route gets the same
-background and instruments. Page files render only their own `<main className="flow">`.
+`Reveals` are mounted once in the `(site)` layout so every page of the site gets the
+same background and instruments. Page files render only their own
+`<main className="flow">`.
 
-**DOM order in the layout is load-bearing** — the canvases must come before
+**The `(site)` route group exists for `/studio`.** The Studio is a full application of
+its own; served under the canvases, the difference blend and the custom cursor it is
+unusable. Only pages inside `(site)` wear the chrome, and `app/layout.tsx` keeps
+nothing but `<html lang="fr">` / `<body>`, `generateMetadata` and `viewport` — so
+`/studio` inherits the document and none of the instruments. A new *site* page goes
+inside `(site)`; the group adds no URL segment.
+
+**DOM order in the `(site)` layout is load-bearing** — the canvases must come before
 `{children}` so `mix-blend-mode: difference` text composites against them.
 
 ---
@@ -83,15 +115,16 @@ background and instruments. Page files render only their own `<main className="f
 
 | Route | Rendering | Notes |
 |---|---|---|
-| `/` | static | Hero · Manifeste · Core ADN · Archive · Events · Contact |
-| `/archive` | static | Index + category filters (client component) |
-| `/archive/[slug]` | SSG | One page per project in `lib/projects.ts` |
-| `/events` | static | The full chronology, grouped by year |
+| `/` | prerendered, revalidated 60 s | Hero · Manifeste · Core ADN · Archive · Events · Contact |
+| `/archive` | prerendered, revalidated 60 s | Index + category filters (client component) |
+| `/archive/[slug]` | one page per project | `generateStaticParams` reads Sanity; `dynamicParams` is left on, so a project added between two builds is rendered on demand instead of 404ing |
+| `/events` | prerendered, revalidated 60 s | The full chronology, grouped by year |
+| `/studio` | client, `force-static` shell | The embedded Sanity Studio. Outside `(site)`, so no chrome |
 
-**The section menu renders on the home page only.** On `/archive` and
-`/archive/[slug]` `Nav` switches to `.nav--bare` (mark + theme toggle, no links, no
-burger, no sheet) and `Breadcrumb` takes over orientation — scrolling a visitor back
-to the home page to reach a section is disorienting from a subpage.
+**The section menu renders on the home page only.** On every other site route `Nav`
+switches to `.nav--bare` (mark + theme toggle, no links, no burger, no sheet) and
+`Breadcrumb` takes over orientation — scrolling a visitor back to the home page to
+reach a section is disorienting from a subpage.
 
 On the home page all six links (mark included) point at sections — `/#hero`,
 `/#manifeste`, `/#adn`, `/#archive`, `/#events`, `/#contact` — so every one of them
@@ -100,19 +133,106 @@ scrolls. `/archive` and `/events` are reached from the "Voir l'archive complète
 
 They are plain `<a>`, not `next/link`: on the home page these are same-document
 fragments the browser resolves natively via `scroll-behavior: smooth`. The leading
-`/` matters because the nav renders on every route — a bare `#manifeste` would point
+`/` matters because the nav renders on every site route — a bare `#manifeste` would point
 at nothing on `/archive`, where the link instead becomes a normal page load that
 lands on the right section.
 
 ---
 
+## Sanity — where the content actually lives
+
+The site is built for handover: everything the client can be expected to change is a
+document, and nothing they can change may take the site down. The Studio is embedded
+at `/studio` — same deploy, same domain, no separate hosting to hand over.
+
+### The documents
+
+| type | in the Studio | read by |
+|---|---|---|
+| `project` | Projets | `getProjects()` — home Archive, `/archive`, `/archive/[slug]` |
+| `event` | Dates | `getEvents()` — home Events, `/events` |
+| `home` | Page d'accueil *(singleton)* | `getHome()` — every label, heading, pillar, channel |
+| `archivePage` / `eventsPage` | Page Archive / Page Events *(singletons)* | `getPage()` — heading + lede, which doubles as the page's meta description |
+| `settings` | Réglages du site *(singleton)* | `getSettings()` — home title, site description, share image |
+
+The four singletons are listed in `sanity/structure.ts` as documents opened directly
+rather than as one-item lists, and `sanity.config.ts` strips `duplicate`, `delete` and
+`unpublish` from their action menu — a second `home` document would be invisible
+(`*[_type == "home"][0]`) and impossible to diagnose.
+
+Headings that put a fragment in accent are an `emphasis` object — `before` / `em` /
+`after` — rather than a rich-text editor for two words. `EmText` re-inserts the joining
+spaces at render, so an editor pasting a value without a trailing space still gets the
+right result.
+
+The `/events` lede carries a `{total}` token replaced at render: the number of dates
+cannot be typed in the Studio without going stale at the next entry.
+
+### Fetching and caching — `lib/sanity/client.ts`
+
+Two rules that are easy to undo by accident:
+
+- **`useCdn: false`.** Sanity's CDN is eventually consistent and keeps serving the
+  previous version for tens of seconds after a publish. Next is already the caching
+  layer here; keeping the CDN in front of it buys nothing and makes the freshness
+  window unpredictable.
+- **`revalidate` is carried on the queries, not on a route-level `export const
+  revalidate`.** `next-sanity` sets `cache: 'force-cache'` by default, which would win
+  over the route setting — the page would regenerate without ever re-querying Sanity.
+  Set on the request it covers both, Next aligning the route on its shortest query.
+  `REVALIDATE` is 60 s in production; in development it drops to `0`, waiting sixty
+  seconds to see a correction while typing in the Studio being untenable.
+
+Every read goes through `sanityFetch()`. A new query belongs in `lib/sanity/queries.ts`
+with the others, not inline in a page.
+
+### Missing documents
+
+`getSettings()` and `getPage()` merge over a fallback (`SETTINGS_FALLBACK`,
+`PAGE_FALLBACK`) and drop empty fields, because the root layout reads the settings on
+*every* route — a deleted document or a cleared field must not take the whole site
+down. `getHome()` deliberately does the opposite and throws: the home page is nothing
+but its content, and a silent fallback would ship a placeholder site.
+
+### SEO metadata is editable
+
+`settings` holds the home title, the site description and the share image.
+`app/layout.tsx` reads it in `generateMetadata` and sets the `%s — Neocore` title
+template; `/archive`, `/events` and `/archive/[slug]` call `pageMetadata()` with their
+own title and lede; `app/manifest.ts` reads it too, so the installed PWA name follows.
+`SITE_NAME` stays in `lib/metadata.ts` — two sources for a brand name that does not
+change would eventually diverge. Note that Next *replaces* an inherited `openGraph`
+object instead of merging it, which is why `pageMetadata()` rebuilds it whole.
+
+### Seeding — `scripts/seed.ts`
+
+```bash
+npm run seed -- settings
+```
+
+The one-off import of the frozen content in `scripts/legacy-content.ts` (the original
+TypeScript arrays, kept for the seed alone — the site never imports them). Documents
+have deterministic `_id`s, so it is idempotent in the sense that it never duplicates —
+but `createOrReplace` **overwrites**, and running it with no arguments replays every
+step. Always name the step you mean (`projects`, `events`, `home`, `pages`,
+`settings`); a bare `npm run seed` wipes whatever the client has since edited in the
+Studio. It needs `SANITY_API_WRITE_TOKEN` in `.env.local`.
+
+---
+
 ## Content model — `lib/projects.ts`
 
-Single source of truth for the home Archive section, the `/archive` index, and every
-project page. Adding a project to `PROJECTS` creates its page automatically
-(`generateStaticParams`).
+Types and read helpers only; **the data lives in Sanity** and reaches the pages
+through `getProjects()`. Publishing a project in the Studio creates its page — the
+slug is the URL, which is why the schema warns against editing it once online.
 
-Three categories, from the client brief:
+Reading order is the `order` field (ascending), not the array position: it drives the
+`/archive` listing *and* `neighbours()`, so the Précédent / Suivant links follow the
+same sequence. Seeded values are spaced by ten, leaving room to insert.
+
+Three categories, from the client brief. They stay hard-coded here — they are
+structural, not editorial, and they type `CategoryId`; the schema presents them as a
+closed radio list, so no unknown id can reach `categoryOf()`:
 
 | id | label | note |
 |---|---|---|
@@ -125,31 +245,41 @@ Each project carries: `dates`, `venue`/`city`, `summary`, `description[]`,
 (`photo` | `video` | `croquis`, plus `poster` for videos). `pressMailto(project)` builds the per-project
 mailto that requests the dossier de presse / fiche technique / HD visuals.
 
-**Open with the client:** exact dates are placeholders (`'2025'`), no project has an
-external `link` yet, and there are no video or croquis assets — the types and UI
-support all three, the data does not fill them in.
+Images come back from GROQ as asset URLs (`cover.asset->url`), never as raw refs —
+`lib/image.ts` only appends CDN parameters, so a query that forgets the `->url`
+projection breaks every `<img>` on the page.
+
+**Open with the client:** the seeded dates are placeholders (`'2025'`), no project has
+an external `link`, and there are no video or croquis assets — schema, types and UI
+support all three, the content does not fill them in.
 
 ---
 
 ## Content model — `lib/events.ts`
 
-Single source of truth for the home Events section and the `/events` page. Two arrays
-of the same `EventEntry` shape:
+Types, formatting and sorting only; **the data lives in Sanity** and reaches the pages
+through `getEvents()`, which returns the entries split in two:
 
-- `EVENTS` — everything with a date. Written in any order; `sortedEvents()` reclasses.
-- `LOOSE_EVENTS` — the early years, dates never recorded. Same shape with `start: ''`,
-  so one type and one component cover both.
+- `dated` — everything with a year.
+- `loose` — the early years, dates never recorded (`undated` ticked in the Studio,
+  which hides the date fields). Same shape with `start: ''`, so one type and one
+  component cover both; `/events` groups them under « En vrac » at the end.
 
-`start` / `end` are **partial ISO**: `'YYYY-MM-DD'`, `'YYYY-MM'`, `'YYYY'` or `''`.
+`start` / `end` are **partial ISO** in the app — `'YYYY-MM-DD'`, `'YYYY-MM'`, `'YYYY'`
+or `''` — but three separate `year` / `month` / `day` strings in Sanity, because a date
+picker cannot express a missing month. `toPartialISO()` recomposes them in cascade: a
+day without a month must be dropped, or `2025-04` would read the day as a month.
+
 The client's list leaves plenty of days and months at `00/00`, and inventing an exact
 date would be worse than admitting the gap — `formatEventDate()` renders the missing
 fields as `··` (`··.07.2023`, `··.··.2028`). A missing month or day sorts to the *end*
 of its period (`sortKey()` pads with `12` / `31`) so a date still to be confirmed opens
-its year instead of closing it.
+its year instead of closing it. That padding rule has no GROQ equivalent, which is why
+`sortEvents()` orders in JS and the query does not `order by`.
 
-`latestEvents(n)` feeds the home section. It is a plain descending slice, **not** a
-filter on today's date: the site is statically exported, so `new Date()` would freeze
-"today" at build time and the section would silently rot.
+`latestEvents(events, n)` feeds the home section. It is a plain descending slice,
+**not** a filter on today's date: the pages are prerendered, so `new Date()` would
+freeze "today" at build time and the section would silently rot.
 
 **Open with the client:**
 - The source list carried internal notes ("photos à récupérer", "dossier de presse à
@@ -157,9 +287,9 @@ filter on today's date: the site is statically exported, so `new Date()` would f
   are production memos rather than public copy.
 - `Sur la Celette` is spelled "Sur la Celettes" on the 2024 line of the source list and
   "Sur la Celette" on the 2027 one; normalised to the latter for both.
-- No event links to a project page. `lib/events.ts` and `lib/projects.ts` are separate
-  models with no join — several events (RE:SET, L'envers de la fête, Nuit des Bassins)
-  correspond to an archived project and could be cross-linked later.
+- No event links to a project page. `event` and `project` are separate document types
+  with no reference between them — several events (RE:SET, L'envers de la fête, Nuit
+  des Bassins) correspond to an archived project and could be cross-linked later.
 
 ---
 
@@ -222,8 +352,8 @@ grid alone. `SplatCanvas` stays mounted on every route — unmounting it would s
 the rail's rAF loop and window listeners — but it sets `data-active="off"`, which
 hides `#splat` in CSS and makes `splat-rail` skip the frame (the rail reads the
 attribute each frame rather than listening for an event: its init is async and
-would miss a route change that lands mid-load). Any new route is a subpage unless
-it is `/`.
+would miss a route change that lands mid-load). Any new route inside `(site)` is a
+subpage unless it is `/`.
 
 ---
 
@@ -249,6 +379,8 @@ it is `/`.
 - `Breadcrumb` sits *outside* the panel: `.panel` centres its content vertically, so
   a breadcrumb inside it would float mid-screen instead of sitting at the top.
 - `ProjectCard` is shared by the home Archive section and the `/archive` index.
+- `EmText` renders an `emphasis` object (`before` / `em` / `after`) and owns the joining
+  spaces — every heading that comes from the CMS goes through it.
 
 ---
 
@@ -259,6 +391,12 @@ it is `/`.
 - Do not add a blend-mode element without registering it in both `globals.css` blocks
 - Do not reintroduce the Tweaks / dev panel or a `window.NEOCORE` config bridge
 - Do not swap the `.sog` splat for `.spz`
+- Do not add `export const revalidate` to a route, or turn `useCdn` back on — the
+  freshness window belongs to the queries
+- Do not run `npm run seed` without naming a step — it overwrites the client's edits
+- Do not put a site page outside `(site)`, or move the chrome back into the root
+  layout — `/studio` depends on being served without it
+- Do not hard-code copy that already exists as a Sanity field
 - Do not translate the French copy
 - Do not add comments explaining what code does — only for non-obvious constraints
 - Do not introduce abstractions beyond what the feature requires
