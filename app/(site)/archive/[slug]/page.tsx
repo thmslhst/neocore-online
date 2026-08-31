@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { MediaPlate } from '@/components/archive/MediaPlate'
 import { categoryOf, neighbours, pressMailto } from '@/lib/projects'
-import { getProjects } from '@/lib/sanity/queries'
+import { pageMetadata } from '@/lib/metadata'
+import { getProjects, getSettings } from '@/lib/sanity/queries'
 import { imgSrc, imgSrcSet } from '@/lib/image'
 
 /* Un projet ajouté dans le CMS entre deux builds n'est pas listé ici : il est
@@ -18,11 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const p = (await getProjects()).find((x) => x.slug === slug)
   if (!p) return { title: 'Projet introuvable' }
-  return {
-    title: p.title,
-    description: p.summary,
-    openGraph: { title: `${p.title} — Neocore`, description: p.summary, images: [imgSrc(p.cover, 1280)] },
-  }
+  return pageMetadata(await getSettings(), { title: p.title, description: p.summary, image: p.cover })
 }
 
 export default async function ProjectPage({ params }: { params: Promise<{ slug: string }> }) {

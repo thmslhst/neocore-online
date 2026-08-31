@@ -1,16 +1,17 @@
 import type { Metadata } from 'next'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { ArchiveIndex } from '@/components/archive/ArchiveIndex'
-import { getProjects } from '@/lib/sanity/queries'
+import { EmText } from '@/components/sections/EmText'
+import { pageMetadata } from '@/lib/metadata'
+import { getPage, getProjects, getSettings } from '@/lib/sanity/queries'
 
-export const metadata: Metadata = {
-  title: 'Archive',
-  description:
-    "L'archive de Neocore — créations artistiques, scénographies et ateliers du laboratoire techno-archéologique.",
+export async function generateMetadata(): Promise<Metadata> {
+  const [settings, page] = await Promise.all([getSettings(), getPage('archivePage')])
+  return pageMetadata(settings, { title: 'Archive', description: page.lede })
 }
 
 export default async function ArchivePage() {
-  const projects = await getProjects()
+  const [projects, page] = await Promise.all([getProjects(), getPage('archivePage')])
 
   return (
     <main className="flow">
@@ -21,12 +22,9 @@ export default async function ArchivePage() {
           <div className="archive-head reveal">
             <p className="rule-head"><span className="lbl">Archive</span><span className="idx">03</span></p>
             <h2 className="display h-lg" style={{ marginTop: 16 }}>
-              Le fonds <span className="em">complet.</span>
+              <EmText value={page.heading} />
             </h2>
-            <p className="lede archive-intro">
-              Chaque pièce est consignée : contexte, planche visuelle, crédits et documentation
-              technique. Filtrer par nature d&apos;intervention.
-            </p>
+            <p className="lede archive-intro">{page.lede}</p>
           </div>
 
           <ArchiveIndex projects={projects} />

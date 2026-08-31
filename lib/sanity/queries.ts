@@ -95,3 +95,45 @@ export async function getHome(): Promise<Home> {
   if (!home) throw new Error("Aucun document « Page d'accueil » dans Sanity — lancer scripts/seed.ts")
   return home
 }
+
+export type Settings = {
+  homeTitle: string
+  siteDescription: string
+  ogImage?: string
+}
+
+/* Ces valeurs sont lues par le layout racine, donc par toutes les routes : un
+   document absent ou un champ vidé ne doit pas faire tomber le site — il
+   retombe sur la valeur d'origine. */
+const SETTINGS_FALLBACK: Settings = {
+  homeTitle: 'Neocore',
+  siteDescription:
+    "Neocore — collectif d'arts visuels. Laboratoire techno-archéologique : la lumière et la technologie comme médium.",
+}
+
+export async function getSettings(): Promise<Settings> {
+  const raw = await sanityFetch<Partial<Settings> | null>(
+    `*[_type == "settings"][0]{homeTitle, siteDescription, "ogImage": ogImage.asset->url}`,
+  )
+  const set = Object.entries(raw ?? {}).filter(([, v]) => v)
+  return { ...SETTINGS_FALLBACK, ...Object.fromEntries(set) }
+}
+
+export type Page = { heading: Emphasis; lede: string }
+
+const PAGE_FALLBACK: Record<'archivePage' | 'eventsPage', Page> = {
+  archivePage: {
+    heading: { before: 'Le fonds', em: 'complet.' },
+    lede: "Chaque pièce est consignée : contexte, planche visuelle, crédits et documentation technique. Filtrer par nature d'intervention.",
+  },
+  eventsPage: {
+    heading: { before: 'Le', em: 'journal de bord.' },
+    lede: '{total} dates consignées — soirées, festivals, expositions et scénographies. Les jours et lieux encore à confirmer sont notés en pointillé.',
+  },
+}
+
+export async function getPage(type: 'archivePage' | 'eventsPage'): Promise<Page> {
+  const raw = await sanityFetch<Partial<Page> | null>(`*[_type == "${type}"][0]{heading, lede}`)
+  const set = Object.entries(raw ?? {}).filter(([, v]) => v)
+  return { ...PAGE_FALLBACK[type], ...Object.fromEntries(set) }
+}

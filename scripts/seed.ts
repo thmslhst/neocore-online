@@ -1,6 +1,6 @@
 /* Import unique du contenu figé vers Sanity. Idempotent : les documents ont des
    _id déterministes, relancer le script remplace au lieu de dupliquer.
-   Usage : npx tsx scripts/seed.ts */
+   Usage : npm run seed -- [étape…] */
 import { createReadStream } from 'node:fs'
 import { basename, join } from 'node:path'
 import { createClient } from '@sanity/client'
@@ -148,10 +148,45 @@ async function seedHome() {
   console.log("page d'accueil")
 }
 
+async function seedPages() {
+  await client.createOrReplace({
+    _id: 'archivePage',
+    _type: 'archivePage',
+    heading: { _type: 'object', before: 'Le fonds', em: 'complet.' },
+    lede: "Chaque pièce est consignée : contexte, planche visuelle, crédits et documentation technique. Filtrer par nature d'intervention.",
+  })
+  await client.createOrReplace({
+    _id: 'eventsPage',
+    _type: 'eventsPage',
+    heading: { _type: 'object', before: 'Le', em: 'journal de bord.' },
+    lede: '{total} dates consignées — soirées, festivals, expositions et scénographies. Les jours et lieux encore à confirmer sont notés en pointillé.',
+  })
+  console.log('pages archive & events')
+}
+
+async function seedSettings() {
+  await client.createOrReplace({
+    _id: 'settings',
+    _type: 'settings',
+    homeTitle: 'Neocore',
+    siteDescription:
+      "Neocore — collectif d'arts visuels. Laboratoire techno-archéologique : la lumière et la technologie comme médium.",
+  })
+  console.log('réglages du site')
+}
+
+const STEPS = { projects: seedProjects, events: seedEvents, home: seedHome, pages: seedPages, settings: seedSettings }
+
+/* Sans argument le script réimporte tout, et écrase donc les corrections faites
+   depuis dans le Studio. Nommer une étape — `npm run seed -- settings` — permet
+   d'ajouter un document sans toucher au reste. */
 async function main() {
-  await seedProjects()
-  await seedEvents()
-  await seedHome()
+  const named = process.argv.slice(2)
+  for (const name of named.length ? named : Object.keys(STEPS)) {
+    const step = STEPS[name as keyof typeof STEPS]
+    if (!step) throw new Error(`Étape inconnue : ${name} — au choix : ${Object.keys(STEPS).join(', ')}`)
+    await step()
+  }
   console.log('\nTerminé.')
 }
 

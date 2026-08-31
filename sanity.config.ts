@@ -5,6 +5,8 @@ import { apiVersion, dataset, projectId } from './lib/sanity/env'
 import { schemaTypes } from './sanity/schemas'
 import { structure } from './sanity/structure'
 
+const SINGLETONS = ['home', 'archivePage', 'eventsPage', 'settings']
+
 export default defineConfig({
   name: 'neocore',
   title: 'Neocore',
@@ -14,9 +16,9 @@ export default defineConfig({
   schema: { types: schemaTypes },
   plugins: [structureTool({ structure }), visionTool({ defaultApiVersion: apiVersion })],
   document: {
-    /* Le singleton d'accueil ne doit pas pouvoir être dupliqué ni supprimé. */
+    /* Les singletons ne doivent pouvoir être ni dupliqués ni supprimés. */
     actions: (prev, { schemaType }) =>
-      schemaType === 'home'
+      SINGLETONS.includes(schemaType)
         ? prev.filter(({ action }) => action !== 'duplicate' && action !== 'delete' && action !== 'unpublish')
         : prev,
   },

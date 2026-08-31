@@ -1,17 +1,27 @@
 import type { Metadata } from 'next'
 import { Breadcrumb } from '@/components/Breadcrumb'
 import { EventRow } from '@/components/events/EventRow'
+import { EmText } from '@/components/sections/EmText'
 import { eventsByYear, eventKey } from '@/lib/events'
-import { getEvents } from '@/lib/sanity/queries'
+import { pageMetadata } from '@/lib/metadata'
+import { getEvents, getPage, getSettings } from '@/lib/sanity/queries'
 
-export const metadata: Metadata = {
-  title: 'Events',
-  description:
-    "Toutes les dates de Neocore — soirées, festivals, expositions et scénographies, année par année.",
+/* Le nombre de dates ne peut pas être saisi dans le Studio sans se périmer au
+   premier ajout : le chapô porte un jeton, remplacé au rendu. */
+const withTotal = (lede: string, total: number) => lede.replaceAll('{total}', String(total))
+
+async function eventsTotal() {
+  const { dated, loose } = await getEvents()
+  return dated.length + loose.length
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [settings, page, total] = await Promise.all([getSettings(), getPage('eventsPage'), eventsTotal()])
+  return pageMetadata(settings, { title: 'Events', description: withTotal(page.lede, total) })
 }
 
 export default async function EventsPage() {
-  const { dated, loose } = await getEvents()
+  const [{ dated, loose }, page] = await Promise.all([getEvents(), getPage('eventsPage')])
   const groups = eventsByYear(dated)
   const total = dated.length + loose.length
 
@@ -24,12 +34,9 @@ export default async function EventsPage() {
           <div className="events-head reveal">
             <p className="rule-head"><span className="lbl">Events</span><span className="idx">04</span></p>
             <h2 className="display h-lg" style={{ marginTop: 16 }}>
-              Le <span className="em">journal de bord.</span>
+              <EmText value={page.heading} />
             </h2>
-            <p className="lede archive-intro">
-              {total} dates consignées — soirées, festivals, expositions et scénographies.
-              Les jours et lieux encore à confirmer sont notés en pointillé.
-            </p>
+            <p className="lede archive-intro">{withTotal(page.lede, total)}</p>
           </div>
 
           {groups.map((g) => (

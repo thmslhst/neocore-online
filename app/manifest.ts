@@ -1,12 +1,15 @@
 import type { MetadataRoute } from 'next'
+import { SITE_NAME } from '@/lib/metadata'
+import { getSettings } from '@/lib/sanity/queries'
 
 /* icon-maskable-512 garde la marque dans le cercle de sécurité des 80 % —
    Android recadre l'icône `maskable`, pas l'icône `any`. */
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const s = await getSettings()
   return {
-    name: 'Neocore — collectif d\'arts visuels',
-    short_name: 'Neocore',
-    description: 'Laboratoire techno-archéologique : la lumière et la technologie comme médium.',
+    name: s.homeTitle,
+    short_name: SITE_NAME,
+    description: s.siteDescription,
     lang: 'fr',
     start_url: '/',
     display: 'standalone',
