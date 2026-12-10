@@ -34,14 +34,7 @@ Named palette (do not use directly in components — reference semantic tokens a
 
 ## Typography
 
-Single typeface: **Onlysans** (self-hosted OTF, declared with `@font-face` at the top of `globals.css`). Four weights:
-
-| Weight | File |
-|---|---|
-| 400 Regular | `OnlysansTRIAL-Regular.otf` |
-| 500 Medium | `OnlysansTRIAL-Medium.otf` |
-| 600–700 Bold | `OnlysansTRIAL-Bold.otf` |
-| 800–900 Black | `OnlysansTRIAL-Black.otf` |
+Single typeface: **Space Grotesk** (self-hosted variable TTF, `SpaceGrotesk-Variable.ttf`, declared with `@font-face` at the top of `globals.css`). Weight axis 300–700: the 800 / 900 weights still written in the stylesheet render at 700.
 
 CSS variables: `--font-display` and `--font-body` (currently identical — the distinction is semantic).
 
@@ -343,7 +336,7 @@ the stripes switch to solid `--primary`.
 - Do not stroke display text with a different weight — 1px is the only correct value
 - Do not use `opacity` or `transform` on wrappers containing blend-mode text
 - Do not use `isolation: isolate` anywhere except `.edge-ind` (which explicitly opts out of blend-mode via `mix-blend-mode: normal`)
-- Do not swap `--font-display` / `--font-body` for a different typeface — Onlysans is the sole typeface
+- Do not swap `--font-display` / `--font-body` for a different typeface — Space Grotesk is the sole typeface
 - Do not use `text-transform: uppercase` on `h3` elements — uppercase is for labels (`.note`, `.lbl`), not headings
 - Do not add a new size between `.h-lg` and the h3 tier — there is intentionally no `.h-md` in use
 - Do not use filled text for section titles — only `.em` spans within `.display` use fill

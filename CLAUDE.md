@@ -23,7 +23,7 @@ animation, and the blend-mode rules.
 - Sanity v4 as the CMS, Studio embedded at `/studio` via `next-sanity`
 - Three.js + `@sparkjsdev/spark`, imported lazily inside `useEffect` (client only)
 - Raw CSS in a single `app/globals.css` — no component library, no CSS modules
-- Onlysans OTF self-hosted via `@font-face` in `globals.css` (not `next/font`)
+- Space Grotesk variable TTF self-hosted via `@font-face` in `globals.css` (not `next/font`)
 
 ```bash
 npm run dev
@@ -88,7 +88,7 @@ scripts/
   seed.ts                 — one-off import of the frozen content into Sanity
   legacy-content.ts       — the frozen PROJECTS / EVENTS arrays, seed-only
 public/
-  assets/                 — Onlysans OTFs, SVG marks, PWA icons, archive/ images
+  assets/                 — Space Grotesk TTF, SVG marks, PWA icons, archive/ images
   uploads/                — splat_web_balanced.sog
 ```
 
