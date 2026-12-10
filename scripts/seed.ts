@@ -175,16 +175,81 @@ async function seedSettings() {
   console.log('réglages du site')
 }
 
+/* Faux projets pour éprouver les mises en page à plus de trois entrées. Ils ne
+   doivent jamais atteindre production : chaque document y deviendrait une vraie
+   page publique via generateStaticParams. */
+function refuseProduction() {
+  if (dataset === 'production') {
+    throw new Error('Les fixtures ne vont pas dans le dataset production — NEXT_PUBLIC_SANITY_DATASET=development dans .env.local')
+  }
+}
+
+const FIXTURES: { title: string; category: 'creation' | 'scenographie' | 'atelier'; city: string; summary: string }[] = [
+  { title: 'Fixture 01', category: 'creation', city: 'Lille', summary: 'Projet de test.' },
+  { title: 'Fixture 02 — un titre nettement plus long que les autres', category: 'scenographie', city: 'Roubaix', summary: "Projet de test dont l'accroche s'étend volontairement sur plusieurs lignes, pour vérifier que la vignette tient quand le client écrit plus qu'une phrase." },
+  { title: 'FX_03', category: 'atelier', city: 'Arras', summary: 'Projet de test — atelier.' },
+  { title: 'Fixture 04', category: 'creation', city: 'Bruxelles', summary: 'Projet de test, accroche de longueur moyenne pour une vignette ordinaire.' },
+  { title: 'Fixture 05 [re:boot]', category: 'scenographie', city: 'Tourcoing', summary: 'Projet de test.' },
+  { title: 'Fixture 06', category: 'atelier', city: 'Villeneuve-d’Ascq', summary: 'Projet de test, ville au nom long.' },
+  { title: 'Fixture 07', category: 'creation', city: 'Gand', summary: 'Projet de test, accroche de longueur moyenne pour une vignette ordinaire.' },
+  { title: 'Fixture 08 — scénographie', category: 'scenographie', city: 'Lens', summary: 'Projet de test.' },
+  { title: 'Fixture 09', category: 'creation', city: 'Paris', summary: 'Projet de test, dernière entrée de la piste.' },
+]
+
+/* Réemploie les images déjà présentes dans le dataset : aucun téléversement, et
+   un nettoyage qui ne laisse pas d'assets orphelins. */
+async function seedFixtures() {
+  refuseProduction()
+  const assets = await client.fetch<string[]>(`*[_type == "sanity.imageAsset"] | order(_createdAt asc)._id`)
+  if (!assets.length) throw new Error('Aucune image dans le dataset — copier production avant de lancer les fixtures')
+  for (const [i, f] of FIXTURES.entries()) {
+    const n = String(i + 1).padStart(2, '0')
+    const cover = imageRef(assets[i % assets.length])
+    await client.createOrReplace({
+      _id: `fixture-${n}`,
+      _type: 'project',
+      title: f.title,
+      slug: { _type: 'slug', current: `fixture-${n}` },
+      order: 1000 + i * 10,
+      category: f.category,
+      year: String(2024 - (i % 4)),
+      dates: String(2024 - (i % 4)),
+      venue: 'Lieu de test',
+      city: f.city,
+      summary: f.summary,
+      description: [f.summary],
+      credits: [{ _key: 'credit-0', role: 'Création', name: 'Neocore' }],
+      cover,
+      coverAlt: f.title,
+      frame: `fixture_${n}.jpg`,
+      media: [{ _key: 'media-0', _type: 'mediaItem', kind: 'photo', alt: f.title, image: cover }],
+    })
+  }
+  console.log(`${FIXTURES.length} projets fixtures`)
+}
+
+async function clearFixtures() {
+  refuseProduction()
+  const ids = await client.fetch<string[]>(`*[_type == "project" && _id in path("fixture-*")]._id`)
+  const tx = client.transaction()
+  for (const id of ids) tx.delete(id)
+  await tx.commit()
+  console.log(`${ids.length} projets fixtures supprimés`)
+}
+
 const STEPS = { projects: seedProjects, events: seedEvents, home: seedHome, pages: seedPages, settings: seedSettings }
+const EXTRA = { fixtures: seedFixtures, 'fixtures-clear': clearFixtures }
 
 /* Sans argument le script réimporte tout, et écrase donc les corrections faites
    depuis dans le Studio. Nommer une étape — `npm run seed -- settings` — permet
-   d'ajouter un document sans toucher au reste. */
+   d'ajouter un document sans toucher au reste. Les fixtures ne font jamais partie
+   du lot par défaut. */
 async function main() {
   const named = process.argv.slice(2)
+  const all = { ...STEPS, ...EXTRA }
   for (const name of named.length ? named : Object.keys(STEPS)) {
-    const step = STEPS[name as keyof typeof STEPS]
-    if (!step) throw new Error(`Étape inconnue : ${name} — au choix : ${Object.keys(STEPS).join(', ')}`)
+    const step = all[name as keyof typeof all]
+    if (!step) throw new Error(`Étape inconnue : ${name} — au choix : ${Object.keys(all).join(', ')}`)
     await step()
   }
   console.log('\nTerminé.')

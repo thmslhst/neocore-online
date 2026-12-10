@@ -84,6 +84,7 @@ sanity/
   schemas/                — project, event, home, page, settings, emphasis
   structure.ts            — the Studio's « Contenu » list
 sanity.config.ts          — Studio config: basePath /studio, singleton guards
+sanity.cli.ts             — CLI config (project id), for dataset commands
 scripts/
   seed.ts                 — one-off import of the frozen content into Sanity
   legacy-content.ts       — the frozen PROJECTS / EVENTS arrays, seed-only
@@ -217,6 +218,33 @@ but `createOrReplace` **overwrites**, and running it with no arguments replays e
 step. Always name the step you mean (`projects`, `events`, `home`, `pages`,
 `settings`); a bare `npm run seed` wipes whatever the client has since edited in the
 Studio. It needs `SANITY_API_WRITE_TOKEN` in `.env.local`.
+
+### Datasets — `production` and `development`
+
+`production` holds only real content. Local work and Vercel *Preview* deployments
+point at `development` (`NEXT_PUBLIC_SANITY_DATASET`), a copy of production plus
+test projects; Vercel *Production* stays on `production`. The code never branches
+on the dataset — only the env does.
+
+```bash
+npm run seed -- fixtures
+npm run seed -- fixtures-clear
+```
+
+`fixtures` writes nine fake projects (`_id: fixture-*`, `order` from 1000, so they
+follow the real ones) reusing the dataset's existing images; `fixtures-clear` deletes
+them. Both refuse to run against `production` — every project there becomes a public
+page through `generateStaticParams`. Neither is part of the default `npm run seed`.
+
+To refresh `development` from production (`sanity.cli.ts` carries the project id,
+the CLI needs `npx sanity login` once):
+
+```bash
+npx sanity dataset copy production development --skip-history
+```
+
+On the free plan, where `copy` is unavailable, `dataset export production` then
+`dataset import <file> development --replace`.
 
 ---
 
