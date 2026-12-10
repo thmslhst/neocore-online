@@ -4,6 +4,7 @@ import { CoreADN } from '@/components/sections/CoreADN'
 import { Archive } from '@/components/sections/Archive'
 import { Events } from '@/components/sections/Events'
 import { Contact } from '@/components/sections/Contact'
+import { ScrollCue } from '@/components/ScrollCue'
 import { getEvents, getHome, getProjects } from '@/lib/sanity/queries'
 
 /* L'ordre des sections et les valeurs data-prog restent en dur : ils pilotent le
@@ -25,9 +26,7 @@ export default async function Home() {
         <Contact home={home} />
       </main>
 
-      <a className="scroll-cue" href="#manifeste" aria-label="Défiler">
-        <span className="scroll-line" />
-      </a>
+      <ScrollCue />
     </>
   )
 }

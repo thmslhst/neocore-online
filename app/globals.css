@@ -409,11 +409,12 @@ body {
 .nav-sheet .sheet-foot .note { color: var(--fg-dim); }
 
 /* le repère de scroll est en z-40, au-dessus du panneau : on l'efface pendant l'ouverture */
-body:has(.nav-sheet[data-open="true"]) .scroll-cue {
+body:has(.nav-sheet[data-open="true"]) .scroll-cue,
+.scroll-cue[data-gone] {
   opacity: 0;
   pointer-events: none;
 }
-.scroll-cue { transition: opacity .25s ease; }
+.scroll-cue { transition: opacity .4s ease; }
 
 @media (max-width: 700px) {
   .nav-burger { display: inline-flex; }
@@ -437,9 +438,9 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue {
 .hero-title .line { display: block; }
 .hero-title .line + .line { margin-top: .02em; }
 
-/* scroll cue — hairline fixe au bas avec segment animé */
+/* scroll cue — hairline fixe au bas avec segment animé, effacée au premier scroll */
 .scroll-cue {
-  position: absolute;
+  position: fixed;
   bottom: calc(var(--edge) + var(--safe-b));
   left: 50%;
   transform: translateX(-50%);
