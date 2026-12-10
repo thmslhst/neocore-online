@@ -40,9 +40,9 @@ CSS variables: `--font-display` and `--font-body` (currently identical — the d
 
 ### Type scale
 
-#### Display — stroked, outlined titles
+#### Display titles
 
-Applied via `.display` + a size modifier. These are **outlined** (filled with `--bg`, stroked with `--fg-strong` 1px). Never use solid fill on display text.
+Applied via `.display` + a size modifier. Solid, no outline: white under `mix-blend-mode: difference`, like every other blend title, in both modes.
 
 | Class | Size | Weight | Tracking | Usage |
 |---|---|---|---|---|
@@ -97,7 +97,7 @@ Manifeste h3 and pillar h3 share identical sizing — they're the same structura
 | `--maxw` | `1460px` | Maximum content width |
 | `--edge` | `clamp(14px, 1.6vw, 30px)` | Nav / edge instrument margin |
 | `--pad` | `clamp(22px, 5.2vw, 96px)` | Section horizontal padding |
-| `--display-maxw` | `50vw` | Max width of stroked display titles |
+| `--display-maxw` | `50vw` | Max width of display titles |
 
 Each section is a `.panel` (`min-height: 100svh`, padded, grid `align-content: center`). Content is wrapped in `.wrap`.
 
@@ -131,8 +131,8 @@ Staggered delays: `.d1` (+0.1s), `.d2` (+0.2s), `.d3` (+0.3s).
 
 | Strategy | Elements | Mechanism |
 |---|---|---|
-| **Opacity fade** | Non-blend elements: `.display`, `.visual`, `.ghost-link`, `.field`, `.news button`, `.f-logo`, `.filter-chip` | `opacity: 0 → 1` |
-| **Color fade** | Blend-mode text: `.note`, `.lede`, `.meta-desc`, `.manifeste-meta h3`, `.lbl`, `.idx`, `.pillar h3`, `.pillar p`, `.p-idx`, `.project h3`, `.p-line`, `.credits`, `.c-label`, `.c-value`, `news label`, `.news-msg`, `.p-cat`, `.p-summary`, `.spec-k`, `.spec-v`, `.credit-role`, `.credit-name`, `.media-cap`, `.archive-empty`, `.pn-label`, `.pn-title`, `.crumbs a`, `.crumbs span`, `.ev-date`, `.ev-title`, `.ev-detail`, `.ev-place`, `.ev-tag` | `color: #000 → #fff` (under `difference`, #000 = invisible, #fff = full effect) |
+| **Opacity fade** | Non-blend elements: `.visual`, `.ghost-link`, `.field`, `.news button`, `.f-logo`, `.filter-chip` | `opacity: 0 → 1` |
+| **Color fade** | Blend-mode text: `.display`, `.note`, `.lede`, `.meta-desc`, `.manifeste-meta h3`, `.lbl`, `.idx`, `.pillar h3`, `.pillar p`, `.p-idx`, `.project h3`, `.p-line`, `.credits`, `.c-label`, `.c-value`, `news label`, `.news-msg`, `.p-cat`, `.p-summary`, `.spec-k`, `.spec-v`, `.credit-role`, `.credit-name`, `.media-cap`, `.archive-empty`, `.pn-label`, `.pn-title`, `.crumbs a`, `.crumbs span`, `.ev-date`, `.ev-title`, `.ev-detail`, `.ev-place`, `.ev-tag` | `color: #000 → #fff` (under `difference`, #000 = invisible, #fff = full effect) |
 
 **Adding a blend-mode element takes two edits in `globals.css`:** add it to the
 `mix-blend-mode: difference` selector group, *and* to the `color: #000 !important`
@@ -146,16 +146,13 @@ The `#acid` canvas, `#splat` canvas, `.acid-veil`, and `.flow` all share the roo
 
 ---
 
-## Display text — outlined style
+## Display text — blend
 
-```css
-.display {
-  color: var(--bg);                    /* filled with background = invisible fill */
-  -webkit-text-stroke: 1px var(--fg-strong);  /* stroke = visible outline */
-}
-```
-
-The `.em` spans inside display text (italic accent phrases) use `color: var(--primary)` — this gives them accent-colored fill through the stroke outline. In light mode, the stroke is removed on `.em` so the fill reads clearly.
+`.display` belongs to the blend group: no fill colour of its own, no `-webkit-text-stroke`,
+`#fff` under `mix-blend-mode: difference` and revealed by `color: #000 → #fff`. The `.em`
+spans inside it (accent phrases) differ by italic alone — they inherit the blend white,
+since a child of a blended element cannot escape its parent's blend. The pinned Archive
+title is no exception: it lives in `.pin-head`, a sticky layer that blends itself.
 
 ---
 
@@ -193,7 +190,7 @@ The `id` is what the camera rail keys on (`RAIL.keys` in `lib/splat-rail.ts`): t
 
 **Station links:** while a station is centred, a 1px hairline leaves its index diamond horizontally, then runs straight to a registration cross (22px, plus a 6px ring) on the point of the scan the principle names, with its world coordinates in a 10.5px / +0.16em label beside it. White under `mix-blend-mode: difference`, like the blend text, and faded with `stroke-opacity` as the station leaves the centre — never `opacity` on a wrapper. Desktop only (≥ 860px).
 
-**Pinned variant — Archive:** `<section className="pin">` wraps a `.panel.pin-view` that sticks to the viewport while the section scrolls by `--pin`. The pinned frame is a stacking context, so it holds no blend-mode text: its `rule-head` is plain colour (`.lbl` in `--fg-strong`, `.idx` in `--fg-dim`, opacity fade), like the plate captions. Its vertical padding is tighter than `.panel` — the frame has a single screen to hold the heading, the card row and the link.
+**Pinned variant — Archive:** `<section className="pin">` holds two sticky layers in one grid area while the section scrolls by `--pin`: `.pin-head` (the `rule-head` and `.display` title, blending as a whole, so they read exactly like every other section head) and `.pin-view` (the card track and the link, a stacking context with no blend-mode text — the plate captions are plain colour). Their vertical padding is tighter than `.panel` — the frame has a single screen to hold the heading, the card row and the link. See CLAUDE.md §4b for the mechanics.
 
 **Exception — Manifeste:** uses a `blockquote.display.h-lg` as the primary statement instead of an `h2`. The blockquote IS the section's content; the sub-headings (Vision, Mission) are `h3`.
 
@@ -352,7 +349,7 @@ the stripes switch to solid `--primary`.
 
 ## What not to do
 
-- Do not stroke display text with a different weight — 1px is the only correct value
+- Do not outline display text — it is solid blend text
 - Do not use `opacity` or `transform` on wrappers containing blend-mode text
 - Do not use `isolation: isolate` anywhere except `.edge-ind` (which explicitly opts out of blend-mode via `mix-blend-mode: normal`)
 - Do not swap `--font-display` / `--font-body` for a different typeface — Space Grotesk is the sole typeface

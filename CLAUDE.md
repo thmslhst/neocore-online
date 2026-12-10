@@ -385,18 +385,29 @@ The dot grid does not follow the scroll: it is pinned
 to the viewport, centred, and framed by a margin of about one nav height on every
 side, each edge landing on a row of crosses.
 
-### 4b. Pinned chapters — `.pin` / `.pin-view`
+### 4b. Pinned chapters — `.pin` / `.pin-head` / `.pin-view`
 
-A pinned home section is `<section class="pin">` around a `.panel.pin-view`. The
-section is lengthened by `--pin` through a `::after` spacer (not padding — a sticky
-element only travels inside its parent's content box) and the `.pin-view` stays
-stuck to the viewport meanwhile. Because sticky creates a stacking context, **no
-blend-mode text may sit inside a `.pin-view`** — the section's `rule-head` switches
-to plain colour there, and the card track may use `transform` because nothing inside
-blends. `ArchiveTrack` is the only pin so far: it sets `--pin` to the track's
-overflow, caps the card size (`--card-max`) so the frame fits one screen, and falls
+A pinned home section is `<section class="pin">` around two sticky layers stacked in
+the same grid area, so they share one height and stick and release together:
+
+- `.panel.pin-head` holds the section head (`rule-head` + `.display`) and carries
+  `mix-blend-mode: difference` **itself** — a sticky leaf that blends as a whole,
+  like `svg#station-links`. Its text stays in the normal blend groups, so the
+  heading looks and reveals exactly like every other section's.
+- `.panel.pin-view` holds the body (`.pin-body`: the card track and the link).
+  Sticky creates a stacking context, so **no blend-mode text may sit inside a
+  `.pin-view`** — which is what lets the track use `transform`. It sits above the
+  head, so it is `pointer-events: none` outside `.pin-body`.
+
+The two share `.pin`'s rows through `subgrid`: row 1 is sized by the head, row 2 by
+the body, row 3 is the `::after` spacer of height `--pin` (not padding — a sticky
+element only travels inside its parent's content box). A subgridded panel loses its
+`min-height`, so `.pin` holds the screen (`min-height: calc(100svh + --pin)`) and
+centres its rows; `--pin-top` sticks both layers at that same centring offset.
+`ArchiveTrack` is the only pin so far: it sets `--pin` to the track's overflow and
+`--pin-top`, caps the card size (`--card-max`) so the frame fits one screen, and falls
 back to native horizontal scroll when the frame cannot fit or under
-`prefers-reduced-motion` (where `.pin-view` is not sticky). With three projects
+`prefers-reduced-motion` (where neither layer is sticky). With three projects
 nothing overflows and nothing pins.
 
 ### 5. The splat file

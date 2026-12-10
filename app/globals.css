@@ -41,7 +41,7 @@
   --pad: clamp(22px, 5.2vw, 96px);
   --label-size: clamp(10.5px, 0.78vw, 13px);
 
-  /* largeur max des titres stroke — 50vw au bureau, pleine largeur en dessous */
+  /* largeur max des titres display — 50vw au bureau, pleine largeur en dessous */
   --display-maxw: 50vw;
 
   /* encoches / barres système (viewportFit: cover) */
@@ -126,8 +126,6 @@ body {
 .display {
   font-family: var(--font-display);
   font-weight: 900;
-  color: var(--bg);
-  -webkit-text-stroke: 1px var(--fg-strong);
   letter-spacing: -0.03em;
   line-height: 1.0;
   margin: 0;
@@ -179,7 +177,6 @@ body {
 .anim .reveal.in { top: 0; }
 
 /* fondu opacity — éléments sans texte blend uniquement */
-.anim .reveal .display, .anim .reveal.display,
 .anim .reveal .ghost-link, .anim .reveal.ghost-link,
 .anim .reveal .visual,
 .anim .reveal .field,
@@ -188,8 +185,6 @@ body {
 .anim .reveal .filter-chip {
   transition: opacity .7s cubic-bezier(.2,.65,.25,1);
 }
-.anim:not(.still) .reveal:not(.in) .display,
-.anim:not(.still) .reveal.display:not(.in),
 .anim:not(.still) .reveal:not(.in) .ghost-link,
 .anim:not(.still) .reveal.ghost-link:not(.in),
 .anim:not(.still) .reveal:not(.in) .visual,
@@ -207,10 +202,11 @@ body {
 .still .reveal { top: 0 !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .anim .reveal { top: 0; transition: none; }
-  .anim .reveal :is(.display, .ghost-link, .visual, .field, .f-logo, .filter-chip) { opacity: 1 !important; }
+  .anim .reveal :is(.ghost-link, .visual, .field, .f-logo, .filter-chip) { opacity: 1 !important; }
 }
 
 /* ---------- blend-mode : color #000→#fff = fondu sans isoler le contexte ---------- */
+.flow .display,
 .flow .note:not(.accent),
 .flow .lede,
 .flow .meta-desc,
@@ -248,6 +244,8 @@ body {
   color: #fff !important;
   transition: color .75s cubic-bezier(.2,.65,.25,1);
 }
+.anim:not(.still) .reveal:not(.in) .display,
+.anim:not(.still) .reveal.display:not(.in),
 .anim:not(.still) .reveal:not(.in) .note:not(.accent),
 .anim:not(.still) .reveal:not(.in) .meta-desc,
 .anim:not(.still) .reveal:not(.in) .lbl,
@@ -473,7 +471,7 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
 .manifeste-q {
   margin: clamp(24px, 4.5vh, 44px) 0;
 }
-.display .em { color: var(--primary); font-style: italic; }
+.display .em { font-style: italic; }
 .manifeste-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -608,30 +606,47 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
   row-gap: 16px;
 }
 /* ---------- chapitre épinglé ----------
-   La section s'allonge de --pin (posé par ArchiveTrack) et son .pin-view reste
-   collé à l'écran pendant ce trajet. Un élément sticky est un contexte
-   d'empilement : le texte blend y serait isolé de la WebGL, il n'y en a donc
-   aucun dans un .pin-view — la tête de section y passe en couleur pleine. */
+   La section s'allonge de --pin (posé par ArchiveTrack) et son cadre reste collé
+   à l'écran pendant ce trajet. Un élément sticky est un contexte d'empilement :
+   un texte blend y serait isolé de la WebGL. Le cadre est donc fait de deux
+   calques sticky dans la même aire de grille — même hauteur, donc collés et
+   relâchés ensemble :
+   - .pin-head porte la tête de section et le blend lui-même (feuille sticky
+     qui se mélange en entier, comme svg#station-links) ;
+   - .pin-view porte la piste et le lien, sans aucun texte blend — c'est ce qui
+     autorise le transform sur la piste.
+   Les deux partagent les rangées de .pin par subgrid : la tête mesure la
+   rangée 1, le corps la 2, l'allongement est la 3. Un .panel subgrid perd son
+   min-height : c'est .pin qui tient l'écran et centre ses rangées. */
 /* l'allongement est un pseudo-élément et non un padding : un sticky reste
    dans la boîte de contenu de son parent, le padding ne lui laisse aucune course */
-.pin { position: relative; }
-.pin::after { content: ''; display: block; height: var(--pin, 0px); }
-.pin-view { position: sticky; top: 0; overflow-x: clip; }
-@media (prefers-reduced-motion: reduce) {
-  .pin-view { position: relative; }
+.pin {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  min-height: calc(100svh + var(--pin, 0px));
 }
-
-.flow .pin-view .rule-head :is(.lbl, .idx) {
-  mix-blend-mode: normal;
-  transition: opacity .7s cubic-bezier(.2,.65,.25,1);
+.pin::after { content: ''; display: block; grid-row: 3; height: var(--pin, 0px); }
+.pin > .panel {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  grid-template-rows: subgrid;
+  min-height: 0;
+  position: sticky;
+  top: var(--pin-top, 0px);
+  /* le cadre épinglé n'a qu'un écran : moins d'air autour, des cartes plus grandes */
+  padding-top: clamp(76px, 11vh, 120px);
+  padding-bottom: clamp(28px, 5vh, 64px);
 }
-.flow .pin-view .rule-head .lbl,
-.anim:not(.still) .pin-view .rule-head .lbl { color: var(--fg-strong) !important; }
-.flow .pin-view .rule-head .idx,
-.anim:not(.still) .pin-view .rule-head .idx { color: var(--fg-dim) !important; }
-.anim:not(.still) .pin-view .reveal:not(.in) .rule-head :is(.lbl, .idx) { opacity: 0; }
+.pin-head { mix-blend-mode: difference; }
+.pin-head > * { grid-row: 1; }
+/* .pin-view recouvre la tête : il laisse passer le pointeur hors de son corps */
+.pin-view { overflow-x: clip; pointer-events: none; }
+.pin-body { grid-row: 2; min-width: 0; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) {
-  .anim .pin-view .rule-head :is(.lbl, .idx) { opacity: 1 !important; transition: none; }
+  .pin > .panel { position: relative; }
 }
 
 /* Trois cartes remplissent exactement la largeur : avec trois projets rien ne
@@ -642,11 +657,6 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
   gap: var(--track-gap);
 }
 .archive-track > .project { flex: 0 0 min(calc((100% - 2 * var(--track-gap)) / 3), var(--card-max, 100%)); }
-/* le cadre épinglé n'a qu'un écran : moins d'air autour, des cartes plus grandes */
-.panel.pin-view {
-  padding-top: clamp(76px, 11vh, 120px);
-  padding-bottom: clamp(28px, 5vh, 64px);
-}
 #archive .pin-view .ghost-link { margin-top: clamp(24px, 4vh, 48px); }
 .archive-track[data-mode='native'] {
   overflow-x: auto;
@@ -969,7 +979,6 @@ body[data-mode="light"] {
 body[data-mode="light"] .visual { background: rgba(255,255,255,.34); }
 body[data-mode="light"] .p-line .sep { background: #fff; }
 body[data-mode="light"] .news .field { background: var(--grey-fill); }
-body[data-mode="light"] .display .em { -webkit-text-stroke: 0; }
 @media (hover: hover) and (pointer: fine) {
   body[data-mode="light"] .ghost-link:hover {
     background: color-mix(in srgb, var(--fg) 14%, transparent);
@@ -1012,10 +1021,6 @@ body[data-mode="dark"] .news button {
     color: var(--fg-strong);
     border-left-color: rgba(237,238,242,.4);
   }
-}
-/* Titres display : pas de stroke sur le texte accent (vert acide) */
-body[data-mode="dark"] .display .em {
-  -webkit-text-stroke: 0;
 }
 
 /* ---------- theme toggle ---------- */

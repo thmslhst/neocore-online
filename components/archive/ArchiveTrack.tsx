@@ -4,10 +4,11 @@ import { useEffect, useRef, type ReactNode } from 'react'
 const MIN_CARD_HEIGHT = 160
 
 /* Piste horizontale de l'archive d'accueil. La section s'allonge de la longueur
-   qui déborde, son .pin-view reste collé à l'écran pendant ce temps, et le
+   qui déborde, son cadre reste collé à l'écran pendant ce temps, et le
    scroll vertical fait défiler la piste.
    Le .pin-view est sticky, donc un contexte d'empilement : aucun texte blend ne
-   doit s'y trouver — c'est ce qui autorise le transform sur la piste.
+   doit s'y trouver — c'est ce qui autorise le transform sur la piste. La tête
+   de section vit dans .pin-head, un calque sticky à part qui porte le blend.
    Le CSS décide s'il y a épinglage (sticky ou non, mouvement réduit) ; si le
    cadre ne tient pas dans la fenêtre, la piste se replie sur un scroll natif. */
 export function ArchiveTrack({ children }: { children: ReactNode }) {
@@ -17,6 +18,7 @@ export function ArchiveTrack({ children }: { children: ReactNode }) {
     const track = ref.current
     const view = track?.closest<HTMLElement>('.pin-view')
     const section = view?.parentElement
+    const head = section?.querySelector<HTMLElement>('.pin-head > *')
     if (!track || !view || !section) return
 
     let top = 0
@@ -35,7 +37,8 @@ export function ArchiveTrack({ children }: { children: ReactNode }) {
     function measure() {
       const cs = getComputedStyle(view!)
       const card = track!.firstElementChild as HTMLElement | null
-      const rest = track!.parentElement!.offsetHeight - track!.offsetHeight
+      const headRow = head ? head.offsetHeight + parseFloat(getComputedStyle(head).marginBottom) : 0
+      const rest = track!.parentElement!.offsetHeight - track!.offsetHeight + headRow
         + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)
       /* ce que la piste ajoute autour des cartes — la marge de .plate */
       const room = window.innerHeight - rest - (card ? track!.offsetHeight - card.offsetHeight : 0)
@@ -49,6 +52,10 @@ export function ArchiveTrack({ children }: { children: ReactNode }) {
       dist = pinnable ? Math.round(overflow) : 0
       section!.style.setProperty('--pin', `${dist}px`)
       track!.dataset.mode = overflow && !pinnable ? 'native' : 'pinned'
+      /* .pin centre son cadre dans l'écran ; collé au même écart, le cadre
+         reste centré pendant l'épinglage, qui commence avec la section */
+      const lead = Math.max(0, section!.clientHeight - view!.offsetHeight - dist) / 2
+      section!.style.setProperty('--pin-top', `${lead}px`)
       top = section!.getBoundingClientRect().top + window.scrollY
       apply()
     }
@@ -77,6 +84,7 @@ export function ArchiveTrack({ children }: { children: ReactNode }) {
       window.removeEventListener('resize', measure)
       track.removeEventListener('focusin', onFocus)
       section.style.removeProperty('--pin')
+      section.style.removeProperty('--pin-top')
     }
   }, [])
 
