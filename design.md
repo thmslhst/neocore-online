@@ -233,6 +233,13 @@ Used by the home Archive section and the `/archive` index. Structure, top to bot
 The category sits on its **own overline**, not inside `.p-line` — three metadata items
 plus a category wrap badly in a three-column grid.
 
+On the home page the card takes the `plate` variant (`.project.plate`): no `.p-meta`, no
+`.frameno` — category (`.plate-cat`) in the top margin, title (`.plate-title`) in the
+bottom margin, both aligned on the image's left edge, and the year (`.plate-year`)
+set vertically in the right margin. These sit inside `.visual`, which fades on opacity,
+so they are plain colour (`--fg-strong`), **not** blend-mode — which is also why the
+blend selectors target `.p-meta h3` rather than `.project h3`.
+
 ### `.visual` — the lab frame
 
 Hairline border, two registration crosses (`.cross.c-tr` / `.cross.c-bl`), and a frame

@@ -22,6 +22,7 @@ export function Archive({ home, projects }: { home: Home; projects: Project[] })
               project={p}
               category={categoryOf(p.category)}
               delay={['', 'd1', 'd2'][i]}
+              plate
             />
           ))}
         </div>

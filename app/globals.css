@@ -220,7 +220,7 @@ body {
 .flow .pillar h3,
 .flow .pillar p,
 .flow .pillar .p-idx,
-.flow .project h3,
+.flow .p-meta h3,
 .flow .p-line,
 .flow .project .credits,
 .flow .c-label,
@@ -263,7 +263,7 @@ body {
 .anim:not(.still) .reveal.pillar:not(.in) h3,
 .anim:not(.still) .reveal.pillar:not(.in) p,
 .anim:not(.still) .reveal.pillar:not(.in) .p-idx,
-.anim:not(.still) .reveal.project:not(.in) h3,
+.anim:not(.still) .reveal.project:not(.in) .p-meta h3,
 .anim:not(.still) .reveal.news:not(.in) label,
 .anim:not(.still) .reveal:not(.in) .p-cat,
 .anim:not(.still) .reveal:not(.in) .p-summary,
@@ -626,6 +626,51 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue {
   height: 64%;
   object-fit: cover;
   z-index: 1;
+}
+
+/* ---------- carte « plaque » (accueil) : légende inscrite dans le cadre ----------
+   Catégorie dans la marge haute, titre dans la marge basse, tous deux calés sur le
+   bord gauche de l'image ; l'année court à la verticale dans la marge droite. */
+.project.plate { grid-row: auto; display: block; }
+.project.plate .visual { --pl: 14%; --pt: 17%; --pb: 22%; }
+.project.plate .visual-thumb {
+  top: var(--pt); left: var(--pl);
+  width: calc(100% - 2 * var(--pl));
+  height: calc(100% - var(--pt) - var(--pb));
+}
+.plate-cat,
+.plate-title {
+  position: absolute; z-index: 3;
+  left: var(--pl); right: var(--pl);
+  display: flex; align-items: center;
+  margin: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.plate-cat {
+  top: 0; height: var(--pt);
+  font-size: 10.5px; font-weight: 500;
+  letter-spacing: .3em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--fg-strong) 85%, transparent);
+}
+.project .plate-title {
+  bottom: 0; height: var(--pb);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(17px, 1.45vw, 23px);
+  letter-spacing: -.015em;
+  color: var(--fg-strong);
+  transition: color .3s ease;
+}
+.plate-year {
+  position: absolute; z-index: 3;
+  top: var(--pt); right: 0; width: var(--pl);
+  display: flex; justify-content: center;
+  writing-mode: vertical-rl;
+  font-size: 10.5px; font-weight: 500; letter-spacing: .3em;
+  color: color-mix(in srgb, var(--fg-strong) 85%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .project.plate:hover .plate-title { color: var(--primary); }
 }
 
 .project h3 {
@@ -1420,6 +1465,7 @@ body[data-mode="dark"] .display .em {
   .archive-grid { row-gap: clamp(34px, 6vh, 52px); }
   .project .visual { aspect-ratio: 3 / 2; }
   .project .visual-thumb { top: 12%; left: 12%; width: 76%; height: 76%; }
+  .project.plate .visual { aspect-ratio: 4 / 3; }
   .p-line { flex-wrap: wrap; gap: 8px 10px; }
   .p-line .sep { display: none; }
 
