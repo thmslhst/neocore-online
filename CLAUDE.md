@@ -57,7 +57,7 @@ app/
       page.tsx            — /events — le relevé complet, groupé par année
   studio/[[...tool]]/     — the embedded Studio: page.tsx + Studio.tsx ('use client')
 components/
-  AcidCanvas.tsx          — WebGL dot-grid mount + theme bootstrap + scroll progress
+  AcidCanvas.tsx          — WebGL dot-grid mount + theme bootstrap
   SplatCanvas.tsx         — gaussian splat mount
   AcidVeil.tsx            — radial-gradient overlay
   Nav.tsx                 — fixed nav + mobile sheet
@@ -320,9 +320,11 @@ scroll path — rAF is suspended in background tabs and cards would stay hidden.
 
 ### 4. Three.js / Spark are client-only
 
-Imported inside `useEffect` in `AcidCanvas` / `SplatCanvas`. Both rails derive their
-position from `scrollY / scrollHeight`, so they work on any page length — no
-per-page configuration needed.
+Imported inside `useEffect` in `AcidCanvas` / `SplatCanvas`. The splat rail derives
+its position from `scrollY / scrollHeight`, so it works on any page length — no
+per-page configuration needed. The dot grid does not follow the scroll: it is pinned
+to the viewport, centred, and framed by a margin of about one nav height on every
+side, each edge landing on a row of crosses.
 
 ### 5. The splat file
 

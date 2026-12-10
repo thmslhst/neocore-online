@@ -45,21 +45,6 @@ export function AcidCanvas() {
       acid.setPrimary(primary)
       acid.setMode(l > 150 ? 'light' : 'dark')
 
-      let ticking = false
-      function onScroll() {
-        if (ticking) return
-        ticking = true
-        requestAnimationFrame(() => {
-          const max = document.documentElement.scrollHeight - window.innerHeight
-          const p = max > 0 ? window.scrollY / max : 0
-          acid?.setProgress(p)
-          ticking = false
-        })
-      }
-      window.addEventListener('scroll', onScroll, { passive: true })
-      window.addEventListener('resize', onScroll)
-      onScroll()
-
       /* ?sec= jump */
       const params = new URLSearchParams(location.search)
       if (params.get('sec')) {
