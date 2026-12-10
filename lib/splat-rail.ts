@@ -9,22 +9,49 @@ const DENSITY = 0.6
 const DENSITY_MOBILE = 0.3
 const DISTORT_STRENGTH = 0.6
 const DISTORT_RADIUS = 1.0
+/* Rayon de l'éparpillement, en unités monde (le site fait ~7 de large), et
+   durée de la condensation à l'arrivée sur la page. */
+const SCATTER_RADIUS = 4.5
+const INTRO_MS = 2600
 
 const NORM = 10
 
-type Key = { section: string; cam: number[]; look: number[]; opacity: number }
+/* at : l'id de l'élément qui porte la clé. La clé est atteinte quand il est
+   centré dans la fenêtre — ou quand son haut (start) / son bas (end) touche le
+   bord, pour une section épinglée dont la caméra bouge pendant l'épinglage.
+   scatter : 0 le scan est entier, 1 il est éparpillé en points.
+   frame : où tombe le sujet dans le cadre, -1 bord gauche … 1 bord droit —
+   décale la fenêtre de vue sans tourner la caméra, pour dégager le texte. */
+type Key = {
+  at: string
+  anchor?: 'start' | 'end'
+  cam: number[]
+  look: number[]
+  opacity: number
+  scatter?: number
+  frame?: number
+}
 
-/* Une clé par section de l'accueil, atteinte quand la section est centrée dans
-   la fenêtre — et non à un pourcentage du scroll global : une section qui
-   s'allonge (l'archive épinglée) décalerait sinon la caméra de tout le reste. */
+/* sous cette largeur le texte occupe toute la ligne : le sujet reste centré */
+const FRAME_MIN_WIDTH = 860
+
+/* Repères du scan, en coordonnées monde : les deux chevalements se dressent
+   vers (-1, 3.2, -1.1) et (1.5, 3.2, -1.4), le sol est à y ≈ 2, le site tient
+   dans x -3…3.6, z -3.9…3.1. */
 const RAIL: { keys: Key[]; fov: number } = {
   keys: [
-    { section: 'hero',      cam: [0, 2, 11],           look: [0, 0.4, 0],        opacity: 1 },
-    { section: 'manifeste', cam: [5.43, 2.24, 7.59],   look: [0.01, 0.56, 0],    opacity: 0.92 },
-    { section: 'adn',       cam: [9.12, 3.71, 1.76],   look: [-0.34, 0.76, 0],   opacity: 0.9 },
-    { section: 'archive',   cam: [7.6, 3.25, -5.19],   look: [-0.35, 0.72, 0],   opacity: 0.9 },
-    { section: 'events',    cam: [1.24, 1.67, -7.01],  look: [0.02, 0.44, 0],    opacity: 0.91 },
-    { section: 'contact',   cam: [-5.5, 5.2, 9.5],     look: [0, 0.2, 0],        opacity: 0.95 },
+    { at: 'hero',     cam: [0, 3.4, 13],      look: [0.2, 2.5, 0],     opacity: 1 },
+    { at: 'manifeste', cam: [-4.6, 3.1, 7.6], look: [0, 2.6, -0.4],    opacity: 0.92, frame: 0.3 },
+    { at: 'adn-1',    cam: [-3, 3.6, 2.5],    look: [-1, 3, -1.1],     opacity: 0.9, frame: 0.3 },
+    { at: 'adn-2',    cam: [-2.4, 2.3, 2.4],  look: [-1, 2.8, -1.1],   opacity: 0.9, frame: -0.3 },
+    { at: 'adn-3',    cam: [3.6, 3.7, 2.3],   look: [1.5, 3, -1.4],    opacity: 0.9, frame: 0.35 },
+    { at: 'adn-4',    cam: [2, 2.7, -6],      look: [0.4, 2.2, -1.6],  opacity: 0.9, frame: -0.3 },
+    { at: 'adn-5',    cam: [-0.6, 6.2, 3.2],  look: [0.2, 2, -0.5],    opacity: 0.9, frame: 0.3 },
+    { at: 'adn-6',    cam: [-5.5, 3.4, 1],    look: [0, 2.4, 0],       opacity: 0.9, frame: -0.35 },
+    { at: 'archive', anchor: 'start', cam: [-5.2, 2.9, 5.2], look: [-2, 2.5, 0], opacity: 0.9 },
+    { at: 'archive', anchor: 'end',   cam: [5.2, 2.9, 5.2],  look: [2, 2.5, 0],  opacity: 0.9 },
+    { at: 'events',   cam: [0.2, 12, 1.2],    look: [0.2, 2, -0.3],    opacity: 0.9 },
+    { at: 'contact',  cam: [-4.5, 6, 10],     look: [0, 2.2, 0],       opacity: 0.95, scatter: 0.85 },
   ],
   fov: 50,
 }
@@ -37,18 +64,22 @@ function buildCurves() {
   }
 }
 
-/* Position de scroll à laquelle chaque section est centrée, bornée à la plage
-   scrollable : la première et la dernière ne peuvent pas l'être tout à fait.
-   Une section absente garde l'ancre de la précédente — la caméra saute alors
-   sa clé au lieu de reculer. */
+/* Position de scroll de chaque clé, bornée à la plage scrollable : la première
+   et la dernière section ne peuvent pas être tout à fait centrées. Un élément
+   absent (un pilier de moins dans le Studio) garde l'ancre de la clé
+   précédente — la caméra saute sa clé au lieu de reculer. */
 function measureAnchors(): number[] {
-  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+  const vh = window.innerHeight
+  const max = Math.max(0, document.documentElement.scrollHeight - vh)
   let prev = 0
-  return RAIL.keys.map(({ section }) => {
-    const el = document.getElementById(section)
+  return RAIL.keys.map(({ at, anchor }) => {
+    const el = document.getElementById(at)
     if (!el) return prev
     const r = el.getBoundingClientRect()
-    const y = r.top + window.scrollY + Math.min(r.height, window.innerHeight) / 2 - window.innerHeight / 2
+    const top = r.top + window.scrollY
+    const y = anchor === 'start' ? top
+      : anchor === 'end' ? top + r.height - vh
+      : top + Math.min(r.height, vh) / 2 - vh / 2
     prev = Math.max(prev, Math.min(Math.max(y, 0), max))
     return prev
   })
@@ -107,15 +138,19 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
   // With autoUpdate=true, Spark skips generate() when the camera hasn't moved,
   // which means worldModifier uniforms (lens distortion) would never apply on a
   // static camera. We call spark.update() manually every frame instead.
-  /* Sans lentille (tactile), aucun uniform ne change hors mouvement caméra :
-     on rend la main à Spark, qui saute alors generate() quand la caméra dort. */
+  /* Sans lentille (tactile), seul l'éparpillement change hors mouvement caméra
+     — la boucle force alors update() elle-même. Le reste du temps on rend la
+     main à Spark, qui saute generate() quand la caméra dort. */
   spark.autoUpdate = coarse
   scene.add(spark as unknown as THREE.Object3D)
 
   const rig = new THREE.Group()
   scene.add(rig)
 
-  /* ---------- lentille de distorsion du scan ---------- */
+  /* ---------- lentille de distorsion et éparpillement du scan ----------
+     Un seul bloc : la lentille suit le curseur, l'éparpillement disperse chaque
+     splat sur sa propre direction et le réduit à un point — le scan se condense
+     depuis la grille à l'arrivée, et s'y dissout à la fin de la page. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const Gsplat = { type: 'Gsplat' } as any
   const lensU = {
@@ -125,9 +160,10 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     strength: dyno.dynoFloat(DISTORT_STRENGTH),
     radius:   dyno.dynoFloat(2.6),
   }
+  const scatterU = dyno.dynoFloat(0)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const splatLens = dyno.dynoBlock({ gsplat: Gsplat }, { gsplat: Gsplat }, ({ gsplat }: any) => {
-    const center = dyno.splitGsplat(gsplat).outputs.center
+    const { center, index, scales, opacity } = dyno.splitGsplat(gsplat).outputs
     const v    = dyno.sub(center, lensU.origin)
     const t    = dyno.dot(v, lensU.dir)
     const proj = dyno.add(lensU.origin, dyno.mul(lensU.dir, t))
@@ -141,13 +177,25 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     const blend = dyno.add(dyno.mul(n, dyno.dynoConst('float', 0.85)),
                            dyno.mul(swirl, dyno.dynoConst('float', 0.35)))
     const mag   = dyno.mul(dyno.mul(R, lensU.strength), dyno.mul(fall, lensU.amt))
-    const out   = dyno.combineGsplat({ gsplat, center: dyno.add(center, dyno.mul(blend, mag)) })
+    const lensed = dyno.add(center, dyno.mul(blend, mag))
+
+    /* chaque splat part à son tour : un seuil aléatoire étale le mouvement */
+    const one   = dyno.dynoConst('float', 1)
+    const local = dyno.clamp(
+      dyno.sub(dyno.mul(scatterU, dyno.dynoConst('float', 1.5)), dyno.mul(dyno.hashFloat(index), dyno.dynoConst('float', 0.5))),
+      dyno.dynoConst('float', 0), one)
+    const dir   = dyno.sub(dyno.mul(dyno.hashVec3(index), dyno.dynoConst('float', 2)), one)
+    const out   = dyno.combineGsplat({
+      gsplat,
+      center: dyno.add(lensed, dyno.mul(dir, dyno.mul(local, dyno.dynoConst('float', SCATTER_RADIUS)))),
+      scales: dyno.mul(scales, dyno.mix(one, dyno.dynoConst('float', 0.32), local)),
+      opacity: dyno.mul(opacity, dyno.mix(one, dyno.dynoConst('float', 0.65), local)),
+    })
     return { gsplat: out }
   })
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function applyLens(mesh: any) {
-    if (coarse) return
     try { mesh.worldModifiers = [splatLens]; mesh.updateGenerator() }
     catch (e) { console.warn('splat lens non appliquée:', e) }
   }
@@ -279,6 +327,10 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     curves.look.getPoint(t, lookPos)
     camera.position.copy(camPos)
     camera.lookAt(lookPos)
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    const frame = w >= FRAME_MIN_WIDTH ? lerpKeys(RAIL.keys.map((k) => k.frame ?? 0), t) : 0
+    if (frame && w && h) camera.setViewOffset(w, h, (-frame * w) / 2, 0, w, h)
+    else if (camera.view) camera.clearViewOffset()
     const fade = now == null ? 1 : Math.min(1, (now - readyAt) / 1100)
     canvas.style.opacity = (fade * lerpKeys(RAIL.keys.map((k) => k.opacity), t)).toFixed(3)
   }
@@ -303,6 +355,13 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     cur += (t - cur) * (reduce ? 1 : 0.065)
     applyView(cur, now)
 
+    const intro = reduce ? 0 : 1 - Math.min(1, Math.max(0, (now - readyAt) / INTRO_MS))
+    const scatter = Math.max(lerpKeys(RAIL.keys.map((k) => k.scatter ?? 0), cur), intro * intro * (3 - 2 * intro))
+    /* au tactile Spark ne régénère que si la caméra bouge : l'éparpillement
+       doit forcer la mise à jour quand il change seul */
+    const scatterMoved = Math.abs(scatter - scatterU.value) > 1e-4
+    scatterU.value = scatter
+
     if (!coarse) {
       lensAmt += (lensTarget - lensAmt) * (reduce ? 1 : 0.08)
       lensU.strength.value = DISTORT_STRENGTH
@@ -316,13 +375,16 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       ;(spark as any).update({ scene, camera })
+    } else if (scatterMoved) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ;(spark as any).update({ scene, camera })
     }
     renderer.render(scene, camera)
   }
   requestAnimationFrame(frame)
 
   window.__rail = {
-    RAIL, rig, camera, lens: lensU,
+    RAIL, rig, camera, lens: lensU, scatter: scatterU,
     rebuild() { curves = buildCurves() },
     set(patch: Partial<typeof RAIL>) { Object.assign(RAIL, patch); curves = buildCurves() },
     lock(v: number) { lockT = v },

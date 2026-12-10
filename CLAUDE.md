@@ -349,14 +349,28 @@ scroll path — rAF is suspended in background tabs and cards would stay hidden.
 
 ### 4. Three.js / Spark are client-only
 
-Imported inside `useEffect` in `AcidCanvas` / `SplatCanvas`. The splat rail carries
-one camera key per home section, **keyed by section `id`** (`RAIL.keys` in
-`lib/splat-rail.ts`), and reaches each key when that section is centred in the
-viewport — a pinned section reaches it when the pin starts. The anchors are measured
-from the DOM (re-measured on resize and whenever `body` changes size), so a section
-growing or shrinking never desynchronises the camera from the content. Adding,
-renaming or reordering a home section means editing `RAIL.keys` to match; a missing
-id is skipped. `?railp=0.5` locks the rail for framing, `window.__rail` exposes it.
+Imported inside `useEffect` in `AcidCanvas` / `SplatCanvas`. The splat rail is a list
+of camera keys (`RAIL.keys` in `lib/splat-rail.ts`), **each anchored to an element
+`id`** — a section, or one of the six Core ADN stations (`adn-1` … `adn-6`). A key is
+reached when its element is centred in the viewport, or when its top (`anchor:
+'start'`) / bottom (`anchor: 'end'`) meets the viewport edge: the pinned archive has
+a key at each end, so the camera dollies sideways while the cards slide. The anchors
+are measured from the DOM (re-measured on resize and whenever `body` changes size), so
+a section growing or shrinking never desynchronises the camera from the content.
+Adding, renaming or reordering a home section means editing `RAIL.keys` to match; a
+missing id (five pillars in the Studio instead of six) is skipped.
+
+Each key also carries the scan's `opacity` and a `scatter` amount: the same shader
+block as the cursor lens disperses every splat along its own random direction and
+shrinks it to a point. It runs once on arrival (`INTRO_MS`, skipped under reduced
+motion) so the scan condenses out of the grid, and follows the rail so it dissolves
+back into it at Contact. `frame` places the subject left or right of centre (−1 … 1)
+by offsetting the view window rather than turning the camera — it is how a station
+keeps the scan beside its text instead of under it — and is ignored below 860px,
+where the text spans the line. The key coordinates are world space — the comment above
+`RAIL` gives the landmarks (the two pithead frames, the ground, the site's extent).
+`?railp=0.5` locks the rail for framing, `window.__rail` exposes it (`lock`,
+`renderAt`, `set`).
 The dot grid does not follow the scroll: it is pinned
 to the viewport, centred, and framed by a margin of about one nav height on every
 side, each edge landing on a row of crosses.

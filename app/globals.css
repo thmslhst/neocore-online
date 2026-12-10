@@ -534,15 +534,21 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
 
 /* ---------- ADN ---------- */
 .adn-head { display: grid; gap: 18px; margin-bottom: clamp(28px, 5vh, 56px); }
+/* Six stations : un pilier par écran, la caméra s'arrête sur un point du scan
+   pour chacun. Les côtés alternent pour laisser le scan à découvert. */
 .pillars {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(16px, 2vw, 32px) clamp(24px, 3vw, 56px);
+  grid-template-columns: minmax(0, 1fr);
 }
 .pillar {
   position: relative;
+  min-height: 80svh;
+  display: grid;
+  align-content: center;
+  width: min(100%, 34rem);
   padding: clamp(10px, 1.2vw, 16px) 0;
 }
+.pillar:nth-child(even) { justify-self: end; }
 .pillar .p-idx {
   display: inline-grid; place-items: center;
   width: 38px; height: 38px;
@@ -1493,7 +1499,7 @@ body[data-mode="dark"] .display .em {
 
 /* ---------- téléphone ---------- */
 @media (max-width: 700px) {
-  .pillars, .archive-grid { grid-template-columns: minmax(0, 1fr); }
+  .archive-grid { grid-template-columns: minmax(0, 1fr); }
   .manifeste-meta { grid-template-columns: minmax(0, 1fr); }
 
   .panel { padding-top: clamp(96px, 14vh, 128px); padding-bottom: clamp(64px, 10vh, 96px); }
@@ -1506,7 +1512,8 @@ body[data-mode="dark"] .display .em {
   .rule-head { gap: 12px; }
 
   /* pilier : l'index losange prend moins de place */
-  .pillar { padding: clamp(8px, 2vw, 14px) 0; }
+  .pillar { padding: clamp(8px, 2vw, 14px) 0; min-height: 70svh; }
+  .pillar:nth-child(even) { justify-self: start; }
   .pillar h3 { font-size: clamp(22px, 6vw, 28px); }
   .pillar p { font-size: 15.5px; }
   .pillar .p-idx { margin-bottom: 14px; }

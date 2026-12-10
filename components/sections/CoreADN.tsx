@@ -10,17 +10,14 @@ export function CoreADN({ home }: { home: Home }) {
           <h2 className="display h-lg"><EmText value={home.adnHeading} /></h2>
         </div>
         <div className="pillars">
-          {home.pillars.map((p, i) => {
-            /* le décalage d'apparition suit la position, il n'est pas éditorial */
-            const delay = ['', 'd1', 'd2'][i % 3]
-            return (
-              <article key={p.idx} className={`pillar reveal${delay ? ' ' + delay : ''}`}>
-                <span className="p-idx"><i>{p.idx}</i></span>
-                <h3>{p.title}</h3>
-                <p>{p.body}</p>
-              </article>
-            )
-          })}
+          {/* l'id porte la clé de caméra de la station (lib/splat-rail.ts) */}
+          {home.pillars.map((p, i) => (
+            <article key={p.idx} id={`adn-${i + 1}`} className="pillar reveal">
+              <span className="p-idx"><i>{p.idx}</i></span>
+              <h3>{p.title}</h3>
+              <p>{p.body}</p>
+            </article>
+          ))}
         </div>
       </div>
     </section>
