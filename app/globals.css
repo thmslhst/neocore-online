@@ -25,6 +25,9 @@
   --bg-rgb: 195,195,200;
   --primary: var(--purple);
   --accent: var(--primary);
+  /* couleur de survol : jamais plus claire que l'état de repos — en LUX,
+     --primary est plus clair que le fond, le survol fonce donc vers --fg-strong */
+  --hover: var(--primary);
 
   --hair: color-mix(in srgb, var(--fg) 22%, transparent);
   --hair-dim: color-mix(in srgb, var(--fg) 12%, transparent);
@@ -306,7 +309,7 @@ body {
 .nav-links a::after {
   content: "";
   position: absolute; left: 0; right: 100%; bottom: 0;
-  height: 1px; background: var(--primary);
+  height: 1px; background: var(--hover);
   transition: right .35s cubic-bezier(.2,.65,.25,1);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -396,7 +399,7 @@ body {
   color: var(--fg-dim);
   -webkit-text-stroke: 0;
 }
-.nav-sheet a:active { color: var(--primary); -webkit-text-stroke-color: var(--primary); }
+.nav-sheet a:active { color: var(--hover); -webkit-text-stroke-color: var(--hover); }
 .nav-sheet .sheet-foot {
   display: flex;
   align-items: center;
@@ -675,7 +678,7 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
 }
 .project .visual { backdrop-filter: blur(5px); }
 @media (hover: hover) and (pointer: fine) {
-  .project:hover .visual { border-color: color-mix(in srgb, var(--primary) 60%, transparent); }
+  .project:hover .visual { border-color: color-mix(in srgb, var(--hover) 60%, transparent); }
 }
 .project .tag {
   position: absolute; top: 12px; left: 12px; z-index: 3;
@@ -757,7 +760,7 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
   color: color-mix(in srgb, var(--fg-strong) 85%, transparent);
 }
 @media (hover: hover) and (pointer: fine) {
-  .project.plate:hover .plate-title { color: var(--primary); }
+  .project.plate:hover .plate-title { color: var(--hover); }
 }
 
 .project h3 {
@@ -833,8 +836,8 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
   .channel:hover {
     background-image: repeating-linear-gradient(
       -60deg,
-      var(--primary) 0,
-      var(--primary) 1px,
+      var(--hover) 0,
+      var(--hover) 1px,
       transparent 1px,
       transparent 7px
     );
@@ -842,7 +845,7 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
   /* padding-left plutôt que translateX : un transform créerait un contexte
      d'empilement et isolerait .c-label/.c-value du fond WebGL (flash blanc). */
   .channel:hover { padding-left: 8px; }
-  .channel:hover .c-value { color: var(--primary); }
+  .channel:hover .c-value { color: var(--hover); }
 }
 .c-label {
   font-size: 11px; font-weight: 500;
@@ -973,6 +976,7 @@ body[data-mode="light"] {
   --pewter: #565d64;
   --hair: rgba(20,23,27,.3);
   --hair-dim: rgba(20,23,27,.18);
+  --hover: var(--fg-strong);
 }
 body[data-mode="light"] .visual { background: rgba(255,255,255,.34); }
 body[data-mode="light"] .p-line .sep { background: #fff; }
@@ -1035,7 +1039,7 @@ body[data-mode="dark"] .news button {
   transition: border-color .25s ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  .theme-toggle:hover { border-color: var(--primary); }
+  .theme-toggle:hover { border-color: var(--hover); }
 }
 
 .tt-track {
@@ -1155,11 +1159,12 @@ body[data-mode="dark"] .news button {
 }
 .filter-chip[data-active="true"] {
   color: var(--fg-strong);
-  border-color: var(--primary);
+  border-color: var(--hover);
 }
-.filter-chip[data-active="true"] > i { color: var(--primary); }
+.filter-chip[data-active="true"] > i { color: var(--hover); }
 @media (hover: hover) and (pointer: fine) {
-  .filter-chip:hover { color: var(--fg-strong); border-color: var(--fg); }
+  .filter-chip:hover { color: var(--fg-strong); }
+  .filter-chip:not([data-active="true"]):hover { border-color: var(--fg); }
 }
 
 .archive-empty {
@@ -1359,7 +1364,7 @@ body[data-mode="dark"] .news button {
   .plate-arrow { opacity: 0; pointer-events: none; }
   .visual:hover .plate-arrow,
   .plate-arrow:focus-visible { opacity: 1; pointer-events: auto; }
-  .plate-arrow:hover { border-color: var(--primary); }
+  .plate-arrow:hover { border-color: var(--hover); }
 }
 
 .plate-strip {
@@ -1382,9 +1387,10 @@ body[data-mode="dark"] .news button {
   transition: opacity .3s ease, border-color .3s ease;
 }
 .plate-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.plate-thumb[data-active="true"] { opacity: 1; border-color: var(--primary); }
+.plate-thumb[data-active="true"] { opacity: 1; border-color: var(--hover); }
 @media (hover: hover) and (pointer: fine) {
-  .plate-thumb:hover { opacity: 1; border-color: var(--fg); }
+  .plate-thumb:hover { opacity: 1; }
+  .plate-thumb:not([data-active="true"]):hover { border-color: var(--fg); }
 }
 .plate-thumb-kind {
   position: absolute;
@@ -1479,13 +1485,13 @@ body[data-mode="dark"] .news button {
   .pn:hover {
     background-image: repeating-linear-gradient(
       -60deg,
-      var(--primary) 0,
-      var(--primary) 1px,
+      var(--hover) 0,
+      var(--hover) 1px,
       transparent 1px,
       transparent 7px
     );
   }
-  .pn:hover .pn-thumb { border-color: var(--primary); }
+  .pn:hover .pn-thumb { border-color: var(--hover); }
 }
 
 /* ============================================================
@@ -1637,8 +1643,8 @@ body[data-mode="dark"] .news button {
   /* sans survol, le retour au tap remplace le hover */
   .channel:active .c-value,
   .pn:active .pn-title,
-  .project:active h3 { color: var(--primary); }
-  .filter-chip:active { border-color: var(--primary); }
+  .project:active h3 { color: var(--hover); }
+  .filter-chip:active { border-color: var(--hover); }
   .ghost-link:active, .news button:active {
     background: color-mix(in srgb, var(--fg) 12%, transparent);
   }

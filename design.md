@@ -13,6 +13,7 @@ Defined in `:root` in `globals.css`. Only use these — never hardcode hex value
 | `--bg` | `#c3c3c8` | Page background (overwritten at runtime — dark `#0a0b0d` is the boot default) |
 | `--primary` | `var(--purple)` | Accent color, selection bg, ruled lines (runtime: `#ffffff` dark / `#edeef2` light) |
 | `--accent` | `var(--primary)` | Alias — use for interactive accent |
+| `--hover` | `var(--primary)` | Hover / tap / selected colour (runtime: `--primary` dark / `--fg-strong` light). In light mode no element may get lighter on mouseover — `--primary` is lighter than the page there, so never use it for a hover state |
 | `--fg` | `#2b2f35` | Default text |
 | `--fg-dim` | `#4a5057` | Secondary text, labels |
 | `--fg-strong` | `#101216` | High-contrast text, borders |
@@ -343,7 +344,7 @@ repeating-linear-gradient(-60deg, color-mix(in srgb, var(--fg) 34%, transparent)
 Declared once for `.spec-row, .credit-row, .ev-row, .pn`, plus `.channel` in the
 contact block.
 `background-size: 100% 9px`, positioned `left bottom` (`left top` on `.pn`). On hover
-the stripes switch to solid `--primary`.
+the stripes switch to solid `--hover`.
 
 ---
 
