@@ -60,20 +60,18 @@ Plain text, no stroke. Size and weight vary by context.
 
 | Context | Selector | Size | Weight | Tracking | Color |
 |---|---|---|---|---|---|
-| Manifeste — Vision/Mission | `.manifeste-meta h3` | `clamp(26px, 2.2vw, 34px)` | 700 | -0.01em | `mix-blend-mode: difference` (same as pillar h3) |
-| CoreADN pillars | `.pillar h3` | `clamp(26px, 2.2vw, 34px)` | 700 | -0.01em | `--fg-strong` |
+| Stations — Manifeste, CoreADN | `.pillar h3` | `clamp(26px, 2.2vw, 34px)` | 700 | -0.01em | blend |
 | Archive cards | `.project h3` | `clamp(19px, 1.6vw, 25px)` | 800 | -0.015em | `--fg-strong` |
 | Prev/next project | `.pn-title` | `clamp(19px, 1.6vw, 25px)` | 800 | -0.015em | `--fg-strong` |
 
-Manifeste h3 and pillar h3 share identical sizing — they're the same structural tier. Archive h3 is a smaller tier (card context). The weight 800 on archive h3 compensates for the smaller size.
+Manifeste (Vision, Mission) and Core ADN share the same `.pillar` station. Archive h3 is a smaller tier (card context). The weight 800 on archive h3 compensates for the smaller size.
 
 #### Body
 
 | Class | Size | Weight | Usage |
 |---|---|---|---|
 | `.lede` | `clamp(15.5px, 1.2vw, 19px)` | 400 | Body paragraphs (max-width 56ch) |
-| `.pillar p` | `17px` fixed | 400 | Pillar descriptions |
-| `.meta-desc` | `clamp(15.5px, 1.2vw, 19px)` | 400 | Manifeste Vision/Mission descriptions |
+| `.pillar p` | `17px` fixed | 400 | Station descriptions |
 
 #### Labels
 
@@ -133,7 +131,7 @@ Staggered delays: `.d1` (+0.1s), `.d2` (+0.2s), `.d3` (+0.3s).
 | Strategy | Elements | Mechanism |
 |---|---|---|
 | **Opacity fade** | Non-blend elements: `.visual`, `.ghost-link`, `.field`, `.news button`, `.f-logo`, `.filter-chip` | `opacity: 0 → 1` |
-| **Color fade** | Blend-mode text: `.display`, `.note`, `.lede`, `.meta-desc`, `.manifeste-meta h3`, `.lbl`, `.idx`, `.pillar h3`, `.pillar p`, `.p-idx`, `.project h3`, `.p-line`, `.credits`, `.c-label`, `.c-value`, `news label`, `.news-msg`, `.p-cat`, `.p-summary`, `.spec-k`, `.spec-v`, `.credit-role`, `.credit-name`, `.media-cap`, `.archive-empty`, `.pn-label`, `.pn-title`, `.crumbs a`, `.crumbs span`, `.ev-date`, `.ev-title`, `.ev-detail`, `.ev-place`, `.ev-tag` | `color: #000 → #fff` (under `difference`, #000 = invisible, #fff = full effect) |
+| **Color fade** | Blend-mode text: `.display`, `.note`, `.lede`, `.lbl`, `.idx`, `.pillar h3`, `.pillar p`, `.p-idx`, `.project h3`, `.p-line`, `.credits`, `.c-label`, `.c-value`, `news label`, `.news-msg`, `.p-cat`, `.p-summary`, `.spec-k`, `.spec-v`, `.credit-role`, `.credit-name`, `.media-cap`, `.archive-empty`, `.pn-label`, `.pn-title`, `.crumbs a`, `.crumbs span`, `.ev-date`, `.ev-title`, `.ev-detail`, `.ev-place`, `.ev-tag` | `color: #000 → #fff` (under `difference`, #000 = invisible, #fff = full effect) |
 
 **Adding a blend-mode element takes two edits in `globals.css`:** add it to the
 `mix-blend-mode: difference` selector group, *and* to the `color: #000 !important`
@@ -187,13 +185,15 @@ Every section follows this pattern:
 
 The `id` is what the camera rail keys on (`RAIL.keys` in `lib/splat-rail.ts`): the camera reaches a section's key when the section is centred.
 
-**Stations — Core ADN:** each pillar is a block of its own, `min-height: 80svh` (70 on phones), at most 34rem wide, alternating left and right on desktop so the scan stays uncovered beside it. Each carries an id (`adn-1` … `adn-6`) and a camera key of its own: the camera stops on a different point of the site for every principle.
+**Narrative chapters — Manifeste, Core ADN:** the section head (`rule-head` + `.display`) stays pinned at the top of the screen while the stations pass beneath it, right to left, one at a time. The heading arrives alone: the first station only slides in as the visitor scrolls on. Each station (`.pillar`: index diamond, `h3`, text, at most 34rem wide) pauses on the reading line at the left edge of the content, with the next one showing at the right edge; the stations not being read fall to `opacity: .26`. The scan is framed to the right (`frame: 0.35`) so it sits beside the text. Under reduced motion, or when a station cannot fit under the head (phone in landscape), the chapter stacks vertically, one station per `80svh` (70 on phones). The whole frame blends as one sticky layer — see CLAUDE.md §4c.
 
-**Station links:** while a station is centred, a 1px hairline leaves its index diamond horizontally, then runs straight to a registration cross (22px, plus a 6px ring) on the point of the scan the principle names, with its world coordinates in a 10.5px / +0.16em label beside it. White under `mix-blend-mode: difference`, like the blend text, and faded with `stroke-opacity` as the station leaves the centre — never `opacity` on a wrapper. Desktop only (≥ 860px).
+Manifeste has two stations, Vision and Mission (`manifeste-1`, `manifeste-2`), numbered `01`, `02`; Core ADN has six (`adn-1` … `adn-6`). Every station has a camera key and a station link of its own: the camera stops on a different point of the site for each.
+
+**Station links:** while a station is on the reading line, a 1px hairline leaves its index diamond horizontally, then runs straight to a registration cross (22px, plus a 6px ring) on the point of the scan the principle names, with its world coordinates in a 10.5px / +0.16em label beside it. White under `mix-blend-mode: difference`, like the blend text, and faded with `stroke-opacity` as the station leaves the reading line — never `opacity` on a wrapper. Desktop only (≥ 860px).
 
 **Pinned variant — Archive:** `<section className="pin">` holds two sticky layers in one grid area while the section scrolls by `--pin`: `.pin-head` (the `rule-head` and `.display` title, blending as a whole, so they read exactly like every other section head) and `.pin-view` (the card track and the link, a stacking context with no blend-mode text — the plate captions are plain colour). Their vertical padding is tighter than `.panel` — the frame has a single screen to hold the heading, the card row and the link. See CLAUDE.md §4b for the mechanics.
 
-**Exception — Manifeste:** uses a `blockquote.display.h-lg` as the primary statement instead of an `h2`. The blockquote IS the section's content; the sub-headings (Vision, Mission) are `h3`.
+**Exception — Manifeste:** its pinned head uses a `blockquote.display.h-lg` as the primary statement instead of an `h2`; the stations under it (Vision, Mission) unfold what it says. The former chapô was folded into their texts — there is no separate lede field any more.
 
 ---
 

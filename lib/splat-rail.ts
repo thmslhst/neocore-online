@@ -19,6 +19,8 @@ const NORM = 10
 /* at : l'id de l'élément qui porte la clé. La clé est atteinte quand il est
    centré dans la fenêtre — ou quand son haut (start) / son bas (end) touche le
    bord, pour une section épinglée dont la caméra bouge pendant l'épinglage.
+   Une station de chapitre narratif ne bouge pas verticalement : elle donne
+   elle-même sa position de scroll dans data-pin-y (NarrativeTrack).
    scatter : 0 le scan est entier, 1 il est éparpillé en points.
    frame : où tombe le sujet dans le cadre, -1 bord gauche … 1 bord droit —
    décale la fenêtre de vue sans tourner la caméra, pour dégager le texte.
@@ -44,13 +46,15 @@ const FRAME_MIN_WIDTH = 860
 const RAIL: { keys: Key[]; fov: number } = {
   keys: [
     { at: 'hero',     cam: [0, 3.4, 13],      look: [0.2, 2.5, 0],     opacity: 1 },
-    { at: 'manifeste', cam: [-4.6, 3.1, 7.6], look: [0, 2.6, -0.4],    opacity: 0.92, frame: 0.3 },
-    { at: 'adn-1',    cam: [-3, 3.6, 2.5],    look: [-1, 3, -1.1],     opacity: 0.9, frame: 0.3,  mark: [-0.9, 3.2, -1.2] },
-    { at: 'adn-2',    cam: [-2.4, 2.3, 2.4],  look: [-1, 2.8, -1.1],   opacity: 0.9, frame: -0.3, mark: [-1, 2.85, -1.1] },
+    { at: 'manifeste', anchor: 'start', cam: [-4.6, 3.1, 7.6], look: [0, 2.6, -0.4],    opacity: 0.92, frame: 0.35 },
+    { at: 'manifeste-1', cam: [-4.4, 2.6, 4.6], look: [0.4, 3, -1.2],    opacity: 0.92, frame: 0.35, mark: [1.5, 3.3, -1.4] },
+    { at: 'manifeste-2', cam: [-4.2, 3.4, 5.2], look: [-0.4, 2.8, -0.8], opacity: 0.92, frame: 0.35, mark: [0.2, 2.4, 0.4] },
+    { at: 'adn-1',    cam: [-3, 3.6, 2.5],    look: [-1, 3, -1.1],     opacity: 0.9, frame: 0.35, mark: [-0.9, 3.2, -1.2] },
+    { at: 'adn-2',    cam: [-2.4, 2.3, 2.4],  look: [-1, 2.8, -1.1],   opacity: 0.9, frame: 0.35, mark: [-1, 2.85, -1.1] },
     { at: 'adn-3',    cam: [3.6, 3.7, 2.3],   look: [1.5, 3, -1.4],    opacity: 0.9, frame: 0.35, mark: [1.45, 3.15, -1.45] },
-    { at: 'adn-4',    cam: [2, 2.7, -6],      look: [0.4, 2.2, -1.6],  opacity: 0.9, frame: -0.3, mark: [0.4, 2.3, -1.6] },
-    { at: 'adn-5',    cam: [-0.6, 6.2, 3.2],  look: [0.2, 2, -0.5],    opacity: 0.9, frame: 0.3,  mark: [0.2, 2.1, -0.5] },
-    { at: 'adn-6',    cam: [-5.5, 3.4, 1],    look: [0, 2.4, 0],       opacity: 0.9, frame: -0.35, mark: [0, 2.5, 0] },
+    { at: 'adn-4',    cam: [2, 2.7, -6],      look: [0.4, 2.2, -1.6],  opacity: 0.9, frame: 0.35, mark: [0.4, 2.3, -1.6] },
+    { at: 'adn-5',    cam: [-0.6, 6.2, 3.2],  look: [0.2, 2, -0.5],    opacity: 0.9, frame: 0.35, mark: [0.2, 2.1, -0.5] },
+    { at: 'adn-6',    cam: [-5.5, 3.4, 1],    look: [0, 2.4, 0],       opacity: 0.9, frame: 0.35, mark: [0, 2.5, 0] },
     { at: 'archive', anchor: 'start', cam: [-5.2, 2.9, 5.2], look: [-2, 2.5, 0], opacity: 0.9 },
     { at: 'archive', anchor: 'end',   cam: [5.2, 2.9, 5.2],  look: [2, 2.5, 0],  opacity: 0.9 },
     { at: 'events',   cam: [0.2, 12, 1.2],    look: [0.2, 2, -0.3],    opacity: 0.9 },
@@ -67,23 +71,29 @@ function buildCurves() {
   }
 }
 
+/* La position de scroll où l'élément est lu : celle que sa piste a posée, ou
+   celle où il est centré (son haut / son bas au bord pour start / end). */
+function scrollAt(el: HTMLElement, anchor?: 'start' | 'end'): number {
+  if (!anchor && el.dataset.pinY) return Number(el.dataset.pinY)
+  const vh = window.innerHeight
+  const r = el.getBoundingClientRect()
+  const top = r.top + window.scrollY
+  return anchor === 'start' ? top
+    : anchor === 'end' ? top + r.height - vh
+    : top + Math.min(r.height, vh) / 2 - vh / 2
+}
+
 /* Position de scroll de chaque clé, bornée à la plage scrollable : la première
    et la dernière section ne peuvent pas être tout à fait centrées. Un élément
    absent (un pilier de moins dans le Studio) garde l'ancre de la clé
    précédente — la caméra saute sa clé au lieu de reculer. */
 function measureAnchors(): number[] {
-  const vh = window.innerHeight
-  const max = Math.max(0, document.documentElement.scrollHeight - vh)
+  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
   let prev = 0
   return RAIL.keys.map(({ at, anchor }) => {
     const el = document.getElementById(at)
     if (!el) return prev
-    const r = el.getBoundingClientRect()
-    const top = r.top + window.scrollY
-    const y = anchor === 'start' ? top
-      : anchor === 'end' ? top + r.height - vh
-      : top + Math.min(r.height, vh) / 2 - vh / 2
-    prev = Math.max(prev, Math.min(Math.max(y, 0), max))
+    prev = Math.max(prev, Math.min(Math.max(scrollAt(el, anchor), 0), max))
     return prev
   })
 }
@@ -144,9 +154,8 @@ function createStationLinks() {
       const el = on ? document.getElementById(l.key.at) : null
       const idx = el?.querySelector('.p-idx')
       if (!el || !idx) { l.g.style.display = 'none'; continue }
-      const r = el.getBoundingClientRect()
-      /* le trait n'existe que tant que la station est au centre de l'écran */
-      const focus = 1 - Math.min(1, Math.abs(r.top + r.height / 2 - vh / 2) / (vh * 0.4))
+      /* le trait n'existe que tant que la station est lue */
+      const focus = 1 - Math.min(1, Math.abs(window.scrollY - scrollAt(el)) / (vh * 0.4))
       _v.set(l.key.mark![0], l.key.mark![1], l.key.mark![2]).project(camera)
       if (focus <= 0 || _v.z > 1) { l.g.style.display = 'none'; continue }
       const mx = ((_v.x + 1) / 2) * vw

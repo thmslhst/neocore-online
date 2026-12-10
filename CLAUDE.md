@@ -66,6 +66,7 @@ components/
   AcidCursor.tsx          — custom SVG crosshair (pointer-fine only)
   ThemeToggle.tsx         — NOX / LUX bichromie switch
   Reveals.tsx             — scroll-reveal system, shared by every route
+  NarrativeTrack.tsx      — horizontal station track of a .narr chapter (Manifeste, Core ADN)
   sections/               — Hero, Manifeste, CoreADN, Archive, Events, Contact, EmText
   archive/                — ProjectCard, ArchiveIndex, MediaPlate, ArchiveTrack
   events/                 — EventRow
@@ -351,10 +352,14 @@ scroll path — rAF is suspended in background tabs and cards would stay hidden.
 
 Imported inside `useEffect` in `AcidCanvas` / `SplatCanvas`. The splat rail is a list
 of camera keys (`RAIL.keys` in `lib/splat-rail.ts`), **each anchored to an element
-`id`** — a section, or one of the six Core ADN stations (`adn-1` … `adn-6`). A key is
+`id`** — a section, or a station: Manifeste's two (`manifeste-1`, `manifeste-2`) and
+Core ADN's six (`adn-1` … `adn-6`). A key is
 reached when its element is centred in the viewport, or when its top (`anchor:
 'start'`) / bottom (`anchor: 'end'`) meets the viewport edge: the pinned archive has
-a key at each end, so the camera dollies sideways while the cards slide. The anchors
+a key at each end, so the camera dollies while the cards slide, and `manifeste` has
+a `start` key, the establishing shot while its heading is alone on screen. A station on a narrative track never moves vertically, so it carries
+its own scroll position in `data-pin-y` (written by `NarrativeTrack`), which the rail
+reads instead of measuring. The anchors
 are measured from the DOM (re-measured on resize and whenever `body` changes size), so
 a section growing or shrinking never desynchronises the camera from the content.
 Adding, renaming or reordering a home section means editing `RAIL.keys` to match; a
@@ -369,9 +374,9 @@ by offsetting the view window rather than turning the camera — it is how a sta
 keeps the scan beside its text instead of under it — and is ignored below 860px,
 where the text spans the line. A station key's `mark` is the point of the scan its
 principle points at: each frame the rail projects it and redraws, in
-`svg#station-links` (rendered empty by `CoreADN`), a hairline from the station's
+`svg#station-links` (rendered empty at the end of the home `<main>`), a hairline from the station's
 `.p-idx` to a registration cross on that point, at full strength while the station
-is centred and fading out either side. The SVG is `position: fixed` and carries its
+is read (scroll position within 0.4 screen of its key) and fading out either side. The SVG is `position: fixed` and carries its
 own `mix-blend-mode` — a fixed *leaf* that blends itself composites correctly, unlike
 a fixed wrapper around blend text — and is hidden below 860px. The rail also writes
 the camera's real azimuth around the site into the « Rotation » edge readout
@@ -408,6 +413,32 @@ centres its rows; `--pin-top` sticks both layers at that same centring offset.
 back to native horizontal scroll when the frame cannot fit or under
 `prefers-reduced-motion` (where neither layer is sticky). With three projects
 nothing overflows and nothing pins.
+
+### 4c. Narrative chapters — `.narr` / `.narr-frame` / `NarrativeTrack`
+
+Manifeste and Core ADN read as a sequence of stations passing one at a time under a
+heading that stays put. `<section class="narr">` grows by `--pin`; inside it a single
+sticky `.narr-frame` (one screen tall) holds the head (`.narr-head`: `rule-head` +
+`.display`) on top and `NarrativeTrack` below it. Scrolling slides the track
+sideways: each station is a slide of `100% - --peek` wide, so the next one shows at
+the right edge, and the track holds still on each station for a moment (`DWELL`)
+before moving on. The first stop is empty — the track starts off-screen to the
+right, so the heading arrives alone and the first station only slides in once the
+section is pinned and the visitor scrolls on. The station being read carries `data-on`; the others drop to low
+opacity.
+
+Unlike `.pin`, there is **one** layer, and it carries `mix-blend-mode: difference`
+itself — a sticky leaf that blends as a whole. Everything inside it composites in
+that group first, which is why, **inside `.narr-frame` only**, the track may take a
+`transform` and the stations an `opacity`. Nothing that must not blend may go in it.
+
+`NarrativeTrack` sets `data-mode` on the section: `pinned`, or `stack` (stations
+piled vertically, one per `80svh`) under `prefers-reduced-motion` or when the
+tallest station does not fit under the head. The CSS default is the pinned layout,
+so the first paint already has the right shape. A station's scroll length is its
+slide width, but never less than `0.75` screen — on a phone a slide is barely a
+thumb's flick. `Reveals` reveals a pinned station when it enters from the right,
+not when its section enters.
 
 ### 5. The splat file
 
@@ -458,6 +489,8 @@ subpage unless it is `/`.
   and `.ev-meta` are pure layout boxes: the blend text (`.ev-date`, `.ev-title`,
   `.ev-detail`, `.ev-place`, `.ev-tag`) must stay a leaf of the root stacking context,
   so neither wrapper may take a `mix-blend-mode` of its own.
+- `.pillar` is the station of a narrative chapter — `.p-idx` diamond, `h3`, `p` —
+  used by Core ADN and by Manifeste (Vision, Mission). Both carry a station link.
 - `.panel` is a full-screen section; `.panel.flush` drops `min-height` for the
   stacked blocks of a subpage. `.panel.flush.pp-top` additionally trims the top
   padding — it is the first panel after a breadcrumb, which already clears the nav.

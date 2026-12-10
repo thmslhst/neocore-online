@@ -13,11 +13,16 @@ export function Reveals() {
     root.classList.add('anim')
     if (new URLSearchParams(location.search).has('still')) root.classList.add('still')
 
+    /* Sur la piste d'un chapitre narratif, une station arrive par la droite :
+       elle se révèle en entrant dans l'écran, pas quand la section y entre. */
     function check() {
       const vh = window.innerHeight
+      const vw = window.innerWidth
       for (const el of document.querySelectorAll<HTMLElement>('.reveal:not(.in)')) {
         const r = el.getBoundingClientRect()
-        if (r.top < vh * 0.9 && r.bottom > -40) el.classList.add('in')
+        if (r.top >= vh * 0.9 || r.bottom <= -40) continue
+        if (el.closest('.narr[data-mode="pinned"] .narr-track') && (r.left >= vw * 0.94 || r.right <= 0)) continue
+        el.classList.add('in')
       }
     }
 

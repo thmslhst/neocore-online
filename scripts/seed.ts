@@ -105,11 +105,9 @@ async function seedHome() {
 
     manifesteLabel: 'Manifeste',
     manifesteQuote: { before: 'Le numérique étudié comme', em: 'trace, ruine, mythe.', after: '' },
-    manifesteLede:
-      "Neocore se pense comme un laboratoire techno-archéologique: un espace où l'on observe, exhume et met en scène les vestiges du numérique contemporain — comme si notre présent technologique était déjà une civilisation passée.",
     manifesteMeta: [
-      { title: 'Vision', desc: 'Interroger la place sacrée & totalisante de la technologie.' },
-      { title: 'Mission', desc: 'Créer des espaces de fascination & de doute.' },
+      { title: 'Vision', desc: 'Interroger la place sacrée & totalisante de la technologie. Neocore se pense comme un laboratoire techno-archéologique — comme si notre présent technologique était déjà une civilisation passée.' },
+      { title: 'Mission', desc: "Créer des espaces de fascination & de doute : des lieux où l'on observe, exhume et met en scène les vestiges du numérique contemporain." },
     ].map(key('meta')),
 
     adnLabel: 'Core ADN',

@@ -74,7 +74,6 @@ export type Home = {
   heroLine2?: string
   manifesteLabel: string
   manifesteQuote: Emphasis
-  manifesteLede: string
   manifesteMeta: { title: string; desc: string }[]
   adnLabel: string
   adnHeading: Emphasis

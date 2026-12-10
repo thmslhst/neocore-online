@@ -1,27 +1,26 @@
 import { EmText } from './EmText'
+import { NarrativeTrack } from '@/components/NarrativeTrack'
 import type { Home } from '@/lib/sanity/queries'
 
 export function CoreADN({ home }: { home: Home }) {
   return (
-    <section className="panel" id="adn" data-screen-label="Core ADN">
-      <div className="wrap">
-        <div className="adn-head reveal">
+    <section className="narr" id="adn" data-screen-label="Core ADN">
+      <div className="narr-frame">
+        <div className="narr-head reveal">
           <p className="rule-head"><span className="lbl">{home.adnLabel}</span><span className="idx">02</span></p>
           <h2 className="display h-lg"><EmText value={home.adnHeading} /></h2>
         </div>
-        <div className="pillars">
+        <NarrativeTrack>
           {/* l'id porte la clé de caméra de la station (lib/splat-rail.ts) */}
           {home.pillars.map((p, i) => (
             <article key={p.idx} id={`adn-${i + 1}`} className="pillar reveal">
               <span className="p-idx"><i>{p.idx}</i></span>
-              <h3>{p.title}</h3>
-              <p>{p.body}</p>
+              <h3 className="d1">{p.title}</h3>
+              <p className="d2">{p.body}</p>
             </article>
           ))}
-        </div>
+        </NarrativeTrack>
       </div>
-      {/* tracé par le rail du scan (lib/splat-rail.ts) : vide si le scan n'a pas chargé */}
-      <svg id="station-links" className="station-links" aria-hidden="true" />
     </section>
   )
 }

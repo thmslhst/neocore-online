@@ -212,8 +212,6 @@ body {
 .flow .display,
 .flow .note:not(.accent),
 .flow .lede,
-.flow .meta-desc,
-.flow .manifeste-meta h3,
 .flow .rule-head .lbl,
 .flow .rule-head .idx,
 .flow .pillar h3,
@@ -250,7 +248,6 @@ body {
 .anim:not(.still) .reveal:not(.in) .display,
 .anim:not(.still) .reveal.display:not(.in),
 .anim:not(.still) .reveal:not(.in) .note:not(.accent),
-.anim:not(.still) .reveal:not(.in) .meta-desc,
 .anim:not(.still) .reveal:not(.in) .lbl,
 .anim:not(.still) .reveal:not(.in) .idx,
 .anim:not(.still) .reveal:not(.in) .c-label,
@@ -260,7 +257,6 @@ body {
 .anim:not(.still) .reveal:not(.in) .credits,
 .anim:not(.still) .reveal:not(.in) .lede,
 .anim:not(.still) .reveal.lede:not(.in),
-.anim:not(.still) .manifeste-meta.reveal:not(.in) h3,
 .anim:not(.still) .reveal.pillar:not(.in) h3,
 .anim:not(.still) .reveal.pillar:not(.in) p,
 .anim:not(.still) .reveal.pillar:not(.in) .p-idx,
@@ -471,47 +467,7 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
 }
 
 /* ---------- manifeste ---------- */
-.manifeste-q {
-  margin: clamp(24px, 4.5vh, 44px) 0;
-}
 .display .em { font-style: italic; }
-.manifeste-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(28px, 4.5vh, 56px);
-  align-items: start;
-}
-.manifeste-row .lede { max-width: 62ch; }
-.manifeste-meta {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(20px, 3vw, 48px);
-  margin-top: clamp(24px, 5vh, 64px);
-}
-.manifeste-meta > div {
-  position: relative;
-  padding: 6px 0 6px 28px;
-}
-.manifeste-meta h3 {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(26px, 2.2vw, 34px);
-  letter-spacing: -.01em;
-  line-height: 1.2;
-  margin: 0 0 4px;
-}
-.manifeste-meta .meta-desc {
-  display: block;
-  font-size: clamp(15.5px, 1.2vw, 19px);
-  line-height: 1.68;
-  color: var(--fg);
-  margin-top: 6px;
-}
-.manifeste-meta > div::before {
-  content: "";
-  position: absolute; left: 0; top: 0; bottom: 0;
-  width: 3px; background: #fff; mix-blend-mode: difference;
-}
 
 /* ---------- coin creusé ---------- */
 .cut { position: relative; }
@@ -534,7 +490,6 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
 }
 
 /* ---------- ADN ---------- */
-.adn-head { display: grid; gap: 18px; margin-bottom: clamp(28px, 5vh, 56px); }
 /* Le trait qui relie chaque station à son point du scan. Fixe et porteur de son
    propre mix-blend-mode : une feuille du contexte racine, comme le texte blend.
    Pas un élément révélé — son intensité suit la station au centre de l'écran
@@ -559,21 +514,64 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
 }
 @media (max-width: 859.98px) { .station-links { display: none; } }
 
-/* Six stations : un pilier par écran, la caméra s'arrête sur un point du scan
-   pour chacun. Les côtés alternent pour laisser le scan à découvert. */
-.pillars {
+/* ---------- chapitre narratif — Manifeste, Core ADN ----------
+   La section s'allonge de --pin (posé par NarrativeTrack) ; son cadre, collé à
+   l'écran, garde la tête en haut pendant que les stations défilent sous elle.
+   Le cadre porte le mix-blend-mode lui-même : feuille sticky qui se mélange en
+   entier, comme .pin-head. Son texte reste dans les groupes blend, et dans ce
+   groupe la piste peut prendre un transform et les stations une opacity.
+   Défaut = épinglé, pour que le premier rendu ait déjà la bonne hauteur ;
+   data-mode="stack" (mouvement réduit, station trop haute pour l'écran) empile. */
+.narr {
+  position: relative;
+  height: calc(100svh + var(--pin, 0px));
+  --peek: clamp(56px, 16vw, 300px);
+}
+.narr-frame {
+  position: sticky; top: 0;
+  height: 100svh;
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: clamp(76px, 11vh, 120px) calc(var(--pad) + var(--safe-r))
+           clamp(28px, 5vh, 64px) calc(var(--pad) + var(--safe-l));
+  overflow-x: clip;
+  mix-blend-mode: difference;
 }
+.narr-head { display: grid; gap: 18px; }
+.narr-head .display { margin: 0; }
+.narr-track {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+}
+/* une station par trajet : la suivante dépasse du bord droit de --peek */
+.narr-track > .pillar {
+  flex: 0 0 calc(100% - var(--peek));
+  grid-template-columns: minmax(0, 34rem);
+}
+.anim .narr .pillar {
+  transition: top .8s cubic-bezier(.2,.65,.25,1), opacity .6s cubic-bezier(.2,.65,.25,1);
+}
+.narr[data-mode='pinned'] .pillar:not([data-on]) { opacity: .26; }
+
+.narr[data-mode='stack'] { height: auto; }
+.narr[data-mode='stack'] .narr-frame { position: relative; height: auto; }
+.narr[data-mode='stack'] .narr-head { margin-bottom: clamp(28px, 5vh, 56px); }
+.narr[data-mode='stack'] .narr-track { flex-direction: column; align-items: stretch; }
+.narr[data-mode='stack'] .pillar { flex: none; min-height: 80svh; }
+@media (prefers-reduced-motion: reduce) {
+  .narr { height: auto; }
+  .narr-frame { position: relative; height: auto; }
+}
+
 .pillar {
   position: relative;
-  min-height: 80svh;
   display: grid;
   align-content: center;
-  width: min(100%, 34rem);
   padding: clamp(10px, 1.2vw, 16px) 0;
 }
-.pillar:nth-child(even) { justify-self: end; }
 .pillar .p-idx {
   display: inline-grid; place-items: center;
   width: 38px; height: 38px;
@@ -1510,13 +1508,12 @@ body[data-mode="dark"] .news button {
   :root { --display-maxw: 100%; }
   .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .archive-track > .project { flex-basis: min(calc((100% - var(--track-gap)) / 2), var(--card-max, 100%)); }
-  .manifeste-row, .contact-grid { grid-template-columns: minmax(0, 1fr); }
+  .contact-grid { grid-template-columns: minmax(0, 1fr); }
   .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pp-row { grid-template-columns: minmax(0, 1fr); gap: clamp(30px, 5vh, 56px); }
   /* redevenue pleine largeur, la planche s'élargit */
   .media-item .visual { aspect-ratio: 16 / 9; }
-  .manifeste-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lede, .manifeste-row .lede { max-width: 68ch; }
+  .lede { max-width: 68ch; }
 }
 
 /* ---------- tablette portrait ---------- */
@@ -1527,13 +1524,11 @@ body[data-mode="dark"] .news button {
 
   .nav-links { gap: clamp(10px, 2vw, 22px); }
   .nav-links a { font-size: 11px; letter-spacing: .2em; padding: 12px 2px; }
-  .manifeste-meta { gap: clamp(18px, 3vw, 32px); }
 }
 
 /* ---------- téléphone ---------- */
 @media (max-width: 700px) {
   .archive-grid { grid-template-columns: minmax(0, 1fr); }
-  .manifeste-meta { grid-template-columns: minmax(0, 1fr); }
 
   .panel { padding-top: clamp(96px, 14vh, 128px); padding-bottom: clamp(64px, 10vh, 96px); }
 
@@ -1545,8 +1540,8 @@ body[data-mode="dark"] .news button {
   .rule-head { gap: 12px; }
 
   /* pilier : l'index losange prend moins de place */
-  .pillar { padding: clamp(8px, 2vw, 14px) 0; min-height: 70svh; }
-  .pillar:nth-child(even) { justify-self: start; }
+  .pillar { padding: clamp(8px, 2vw, 14px) 0; }
+  .narr[data-mode='stack'] .pillar { min-height: 70svh; }
   .pillar h3 { font-size: clamp(22px, 6vw, 28px); }
   .pillar p { font-size: 15.5px; }
   .pillar .p-idx { margin-bottom: 14px; }

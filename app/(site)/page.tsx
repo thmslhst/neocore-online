@@ -24,6 +24,9 @@ export default async function Home() {
         <Archive home={home} projects={projects} />
         <Events home={home} events={events.dated} />
         <Contact home={home} />
+        {/* les traits des stations Manifeste et Core ADN, tracés par le rail du
+            scan (lib/splat-rail.ts) : vide si le scan n'a pas chargé */}
+        <svg id="station-links" className="station-links" aria-hidden="true" />
       </main>
 
       <ScrollCue />
