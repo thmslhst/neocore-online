@@ -367,7 +367,17 @@ motion) so the scan condenses out of the grid, and follows the rail so it dissol
 back into it at Contact. `frame` places the subject left or right of centre (−1 … 1)
 by offsetting the view window rather than turning the camera — it is how a station
 keeps the scan beside its text instead of under it — and is ignored below 860px,
-where the text spans the line. The key coordinates are world space — the comment above
+where the text spans the line. A station key's `mark` is the point of the scan its
+principle points at: each frame the rail projects it and redraws, in
+`svg#station-links` (rendered empty by `CoreADN`), a hairline from the station's
+`.p-idx` to a registration cross on that point, at full strength while the station
+is centred and fading out either side. The SVG is `position: fixed` and carries its
+own `mix-blend-mode` — a fixed *leaf* that blends itself composites correctly, unlike
+a fixed wrapper around blend text — and is hidden below 860px. The rail also writes
+the camera's real azimuth around the site into the « Rotation » edge readout
+(`#ei-rot`); `EdgeIndicators` only writes its scroll-based value there while no
+`#splat[data-active="on"]` exists (subpages, or a scan that failed to load). The key
+coordinates are world space — the comment above
 `RAIL` gives the landmarks (the two pithead frames, the ground, the site's extent).
 `?railp=0.5` locks the rail for framing, `window.__rail` exposes it (`lock`,
 `renderAt`, `set`).

@@ -191,6 +191,8 @@ The `id` is what the camera rail keys on (`RAIL.keys` in `lib/splat-rail.ts`): t
 
 **Stations — Core ADN:** each pillar is a block of its own, `min-height: 80svh` (70 on phones), at most 34rem wide, alternating left and right on desktop so the scan stays uncovered beside it. Each carries an id (`adn-1` … `adn-6`) and a camera key of its own: the camera stops on a different point of the site for every principle.
 
+**Station links:** while a station is centred, a 1px hairline leaves its index diamond horizontally, then runs straight to a registration cross (22px, plus a 6px ring) on the point of the scan the principle names, with its world coordinates in a 10.5px / +0.16em label beside it. White under `mix-blend-mode: difference`, like the blend text, and faded with `stroke-opacity` as the station leaves the centre — never `opacity` on a wrapper. Desktop only (≥ 860px).
+
 **Pinned variant — Archive:** `<section className="pin">` wraps a `.panel.pin-view` that sticks to the viewport while the section scrolls by `--pin`. The pinned frame is a stacking context, so it holds no blend-mode text: its `rule-head` is plain colour (`.lbl` in `--fg-strong`, `.idx` in `--fg-dim`, opacity fade), like the plate captions. Its vertical padding is tighter than `.panel` — the frame has a single screen to hold the heading, the card row and the link.
 
 **Exception — Manifeste:** uses a `blockquote.display.h-lg` as the primary statement instead of an `h2`. The blockquote IS the section's content; the sub-headings (Vision, Mission) are `h3`.

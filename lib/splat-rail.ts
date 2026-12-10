@@ -21,7 +21,9 @@ const NORM = 10
    bord, pour une section épinglée dont la caméra bouge pendant l'épinglage.
    scatter : 0 le scan est entier, 1 il est éparpillé en points.
    frame : où tombe le sujet dans le cadre, -1 bord gauche … 1 bord droit —
-   décale la fenêtre de vue sans tourner la caméra, pour dégager le texte. */
+   décale la fenêtre de vue sans tourner la caméra, pour dégager le texte.
+   mark : le point du scan que le texte de la clé désigne — un trait le relie à
+   l'index de la station (StationLinks). */
 type Key = {
   at: string
   anchor?: 'start' | 'end'
@@ -30,6 +32,7 @@ type Key = {
   opacity: number
   scatter?: number
   frame?: number
+  mark?: number[]
 }
 
 /* sous cette largeur le texte occupe toute la ligne : le sujet reste centré */
@@ -42,12 +45,12 @@ const RAIL: { keys: Key[]; fov: number } = {
   keys: [
     { at: 'hero',     cam: [0, 3.4, 13],      look: [0.2, 2.5, 0],     opacity: 1 },
     { at: 'manifeste', cam: [-4.6, 3.1, 7.6], look: [0, 2.6, -0.4],    opacity: 0.92, frame: 0.3 },
-    { at: 'adn-1',    cam: [-3, 3.6, 2.5],    look: [-1, 3, -1.1],     opacity: 0.9, frame: 0.3 },
-    { at: 'adn-2',    cam: [-2.4, 2.3, 2.4],  look: [-1, 2.8, -1.1],   opacity: 0.9, frame: -0.3 },
-    { at: 'adn-3',    cam: [3.6, 3.7, 2.3],   look: [1.5, 3, -1.4],    opacity: 0.9, frame: 0.35 },
-    { at: 'adn-4',    cam: [2, 2.7, -6],      look: [0.4, 2.2, -1.6],  opacity: 0.9, frame: -0.3 },
-    { at: 'adn-5',    cam: [-0.6, 6.2, 3.2],  look: [0.2, 2, -0.5],    opacity: 0.9, frame: 0.3 },
-    { at: 'adn-6',    cam: [-5.5, 3.4, 1],    look: [0, 2.4, 0],       opacity: 0.9, frame: -0.35 },
+    { at: 'adn-1',    cam: [-3, 3.6, 2.5],    look: [-1, 3, -1.1],     opacity: 0.9, frame: 0.3,  mark: [-0.9, 3.2, -1.2] },
+    { at: 'adn-2',    cam: [-2.4, 2.3, 2.4],  look: [-1, 2.8, -1.1],   opacity: 0.9, frame: -0.3, mark: [-1, 2.85, -1.1] },
+    { at: 'adn-3',    cam: [3.6, 3.7, 2.3],   look: [1.5, 3, -1.4],    opacity: 0.9, frame: 0.35, mark: [1.45, 3.15, -1.45] },
+    { at: 'adn-4',    cam: [2, 2.7, -6],      look: [0.4, 2.2, -1.6],  opacity: 0.9, frame: -0.3, mark: [0.4, 2.3, -1.6] },
+    { at: 'adn-5',    cam: [-0.6, 6.2, 3.2],  look: [0.2, 2, -0.5],    opacity: 0.9, frame: 0.3,  mark: [0.2, 2.1, -0.5] },
+    { at: 'adn-6',    cam: [-5.5, 3.4, 1],    look: [0, 2.4, 0],       opacity: 0.9, frame: -0.35, mark: [0, 2.5, 0] },
     { at: 'archive', anchor: 'start', cam: [-5.2, 2.9, 5.2], look: [-2, 2.5, 0], opacity: 0.9 },
     { at: 'archive', anchor: 'end',   cam: [5.2, 2.9, 5.2],  look: [2, 2.5, 0],  opacity: 0.9 },
     { at: 'events',   cam: [0.2, 12, 1.2],    look: [0.2, 2, -0.3],    opacity: 0.9 },
@@ -96,6 +99,83 @@ function railAt(y: number, anchors: number[]): number {
     }
   }
   return 1
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg'
+/* centre du site, pivot de la lecture « Rotation » */
+const SITE_CENTER = [0.2, 2.4, -0.3]
+
+/* Le trait qui relie l'index d'une station au point qu'elle désigne. Dessiné
+   dans un SVG fixe qui porte lui-même son mix-blend-mode : feuille du contexte
+   racine, il se compose contre le scan comme le texte. Le rail le redessine à
+   chaque frame, la caméra glissant encore après l'arrêt du scroll. */
+function createStationLinks() {
+  const _v = new THREE.Vector3()
+  let svg: SVGSVGElement | null = null
+  let links: { key: Key; g: SVGGElement; path: SVGPolylineElement; cross: SVGPathElement; ring: SVGCircleElement; label: SVGTextElement }[] = []
+  const wide = window.matchMedia('(min-width: 860px)')
+
+  function build(root: SVGSVGElement) {
+    svg = root
+    root.replaceChildren()
+    links = RAIL.keys.filter((k) => k.mark).map((key) => {
+      const g = document.createElementNS(SVG_NS, 'g')
+      const path = document.createElementNS(SVG_NS, 'polyline')
+      const cross = document.createElementNS(SVG_NS, 'path')
+      const ring = document.createElementNS(SVG_NS, 'circle')
+      const label = document.createElementNS(SVG_NS, 'text')
+      ring.setAttribute('r', '6')
+      const [x, y, z] = key.mark!
+      label.textContent = `X ${x.toFixed(2)} · Y ${y.toFixed(2)} · Z ${z.toFixed(2)}`
+      g.append(path, cross, ring, label)
+      g.style.display = 'none'
+      root.append(g)
+      return { key, g, path, cross, ring, label }
+    })
+  }
+
+  return function draw(camera: THREE.Camera, active: boolean) {
+    const root = document.getElementById('station-links') as SVGSVGElement | null
+    if (!root) { svg = null; return }
+    if (root !== svg) build(root)
+    const on = active && wide.matches
+    const vw = window.innerWidth, vh = window.innerHeight
+    for (const l of links) {
+      const el = on ? document.getElementById(l.key.at) : null
+      const idx = el?.querySelector('.p-idx')
+      if (!el || !idx) { l.g.style.display = 'none'; continue }
+      const r = el.getBoundingClientRect()
+      /* le trait n'existe que tant que la station est au centre de l'écran */
+      const focus = 1 - Math.min(1, Math.abs(r.top + r.height / 2 - vh / 2) / (vh * 0.4))
+      _v.set(l.key.mark![0], l.key.mark![1], l.key.mark![2]).project(camera)
+      if (focus <= 0 || _v.z > 1) { l.g.style.display = 'none'; continue }
+      const mx = ((_v.x + 1) / 2) * vw
+      const my = ((1 - _v.y) / 2) * vh
+      const ir = idx.getBoundingClientRect()
+      const right = mx > ir.left + ir.width / 2
+      const sx = right ? ir.right + 10 : ir.left - 10
+      const sy = ir.top + ir.height / 2
+      const ex = sx + (right ? 1 : -1) * Math.min(72, Math.abs(mx - sx) * 0.4)
+      l.path.setAttribute('points', `${sx},${sy} ${ex},${sy} ${mx},${my}`)
+      l.cross.setAttribute('d', `M${mx - 11},${my}H${mx + 11}M${mx},${my - 11}V${my + 11}`)
+      l.ring.setAttribute('cx', String(mx))
+      l.ring.setAttribute('cy', String(my))
+      l.label.setAttribute('x', String(mx + (right ? 16 : -16)))
+      l.label.setAttribute('y', String(my - 14))
+      l.label.setAttribute('text-anchor', right ? 'start' : 'end')
+      l.g.style.display = ''
+      l.g.setAttribute('stroke-opacity', focus.toFixed(3))
+      l.g.setAttribute('fill-opacity', focus.toFixed(3))
+    }
+  }
+}
+
+/* Lecture « Rotation » des indicateurs de bord : l'azimut réel de la caméra
+   autour du site, et non plus une fraction du scroll. EdgeIndicators cède la
+   main tant que le scan est actif. */
+function readRotation(camera: THREE.Camera): string {
+  const a = Math.atan2(camera.position.x - SITE_CENTER[0], camera.position.z - SITE_CENTER[2])
+  return String(Math.round(((a * 180) / Math.PI + 360) % 360)).padStart(3, '0')
 }
 
 function lerpKeys(keys: number[], t: number): number {
@@ -301,6 +381,8 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
   let mouseNDC: THREE.Vector2 | null = null
   let lensTarget = 0, lensAmt = 0
   const _mray = new THREE.Vector3()
+  const drawLinks = createStationLinks()
+  let rotation = ''
   /* Au tactile la lentille resterait figée au dernier appui — et son dyno force
      spark.update() à régénérer les splats à chaque frame. On la coupe. */
   if (!coarse) {
@@ -344,10 +426,14 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
        événement — l'init est asynchrone et manquerait les bascules émises
        pendant le chargement du .sog. */
     const active = canvas.dataset.active !== 'off'
-    if (!active) { wasActive = false; return }
+    if (!active) {
+      if (wasActive) drawLinks(camera, false)
+      wasActive = false
+      return
+    }
     /* masqué, le canvas a une taille nulle : les resize reçus entre-temps ont
        été ignorés, il faut donc remesurer en revenant sur l'accueil */
-    if (!wasActive) { wasActive = true; resize(true); remeasure() }
+    if (!wasActive) { wasActive = true; rotation = ''; resize(true); remeasure() }
 
     const t = lockT != null ? lockT : target
     if (cur < 0) cur = t
@@ -380,6 +466,15 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
       ;(spark as any).update({ scene, camera })
     }
     renderer.render(scene, camera)
+
+    camera.updateMatrixWorld()
+    drawLinks(camera, true)
+    const rot = readRotation(camera)
+    if (rot !== rotation) {
+      rotation = rot
+      const out = document.getElementById('ei-rot')
+      if (out) out.textContent = rot
+    }
   }
   requestAnimationFrame(frame)
 

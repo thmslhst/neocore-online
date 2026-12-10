@@ -20,6 +20,8 @@ export function CoreADN({ home }: { home: Home }) {
           ))}
         </div>
       </div>
+      {/* tracé par le rail du scan (lib/splat-rail.ts) : vide si le scan n'a pas chargé */}
+      <svg id="station-links" className="station-links" aria-hidden="true" />
     </section>
   )
 }
