@@ -37,7 +37,7 @@ export function Contact({ home }: { home: Home }) {
   }
 
   return (
-    <section className="panel" id="contact" data-prog="0.96" data-screen-label="Contact">
+    <section className="panel" id="contact" data-screen-label="Contact">
       <div className="wrap">
         <div className="contact-top reveal">
           <p className="rule-head"><span className="lbl">{home.contactLabel}</span><span className="idx">05</span></p>

@@ -3,7 +3,7 @@ import type { Home } from '@/lib/sanity/queries'
 
 export function CoreADN({ home }: { home: Home }) {
   return (
-    <section className="panel" id="adn" data-prog="0.5" data-screen-label="Core ADN">
+    <section className="panel" id="adn" data-screen-label="Core ADN">
       <div className="wrap">
         <div className="adn-head reveal">
           <p className="rule-head"><span className="lbl">{home.adnLabel}</span><span className="idx">02</span></p>

@@ -11,31 +11,60 @@ const DISTORT_STRENGTH = 0.6
 const DISTORT_RADIUS = 1.0
 
 const NORM = 10
-const RAIL = {
-  cam: [
-    [0.0, 2.0, 11.0],
-    [6.5, 2.4, 6.5],
-    [9.5, 4.2, -1.5],
-    [3.0, 1.5, -8.5],
-    [-5.5, 5.2, 9.5],
+
+type Key = { section: string; cam: number[]; look: number[]; opacity: number }
+
+/* Une clé par section de l'accueil, atteinte quand la section est centrée dans
+   la fenêtre — et non à un pourcentage du scroll global : une section qui
+   s'allonge (l'archive épinglée) décalerait sinon la caméra de tout le reste. */
+const RAIL: { keys: Key[]; fov: number } = {
+  keys: [
+    { section: 'hero',      cam: [0, 2, 11],           look: [0, 0.4, 0],        opacity: 1 },
+    { section: 'manifeste', cam: [5.43, 2.24, 7.59],   look: [0.01, 0.56, 0],    opacity: 0.92 },
+    { section: 'adn',       cam: [9.12, 3.71, 1.76],   look: [-0.34, 0.76, 0],   opacity: 0.9 },
+    { section: 'archive',   cam: [7.6, 3.25, -5.19],   look: [-0.35, 0.72, 0],   opacity: 0.9 },
+    { section: 'events',    cam: [1.24, 1.67, -7.01],  look: [0.02, 0.44, 0],    opacity: 0.91 },
+    { section: 'contact',   cam: [-5.5, 5.2, 9.5],     look: [0, 0.2, 0],        opacity: 0.95 },
   ],
-  look: [
-    [0, 0.4, 0],
-    [0, 0.6, 0],
-    [-0.5, 0.8, 0],
-    [0, 0.5, 0],
-    [0, 0.2, 0],
-  ],
-  opacity: [1.0, 0.9, 0.9, 0.9, 0.95], // per-section opacity
   fov: 50,
 }
 
 function buildCurves() {
   const v = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2])
   return {
-    cam: new THREE.CatmullRomCurve3(RAIL.cam.map(v), false, 'centripetal', 0.5),
-    look: new THREE.CatmullRomCurve3(RAIL.look.map(v), false, 'centripetal', 0.5),
+    cam: new THREE.CatmullRomCurve3(RAIL.keys.map((k) => v(k.cam)), false, 'centripetal', 0.5),
+    look: new THREE.CatmullRomCurve3(RAIL.keys.map((k) => v(k.look)), false, 'centripetal', 0.5),
   }
+}
+
+/* Position de scroll à laquelle chaque section est centrée, bornée à la plage
+   scrollable : la première et la dernière ne peuvent pas l'être tout à fait.
+   Une section absente garde l'ancre de la précédente — la caméra saute alors
+   sa clé au lieu de reculer. */
+function measureAnchors(): number[] {
+  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+  let prev = 0
+  return RAIL.keys.map(({ section }) => {
+    const el = document.getElementById(section)
+    if (!el) return prev
+    const r = el.getBoundingClientRect()
+    const y = r.top + window.scrollY + Math.min(r.height, window.innerHeight) / 2 - window.innerHeight / 2
+    prev = Math.max(prev, Math.min(Math.max(y, 0), max))
+    return prev
+  })
+}
+
+/* scrollY → position sur la courbe, 0…1, chaque clé tombant sur son ancre. */
+function railAt(y: number, anchors: number[]): number {
+  const n = anchors.length - 1
+  if (n < 1 || y <= anchors[0]) return 0
+  for (let i = 0; i < n; i++) {
+    if (y < anchors[i + 1]) {
+      const span = anchors[i + 1] - anchors[i]
+      return (i + (span > 0 ? (y - anchors[i]) / span : 1)) / n
+    }
+  }
+  return 1
 }
 
 function lerpKeys(keys: number[], t: number): number {
@@ -206,12 +235,20 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
   let cur = -1
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
+  let anchors: number[] = []
   function readScroll() {
-    const max = document.documentElement.scrollHeight - window.innerHeight
-    target = max > 0 ? Math.min(Math.max(window.scrollY / max, 0), 1) : 0
+    target = railAt(window.scrollY, anchors)
+  }
+  function remeasure() {
+    anchors = measureAnchors()
+    readScroll()
   }
   window.addEventListener('scroll', readScroll, { passive: true })
-  readScroll()
+  window.addEventListener('resize', remeasure)
+  /* La hauteur des sections bouge sans resize : polices, images, et la
+     longueur d'épinglage de l'archive, calculée après coup. */
+  new ResizeObserver(remeasure).observe(document.body)
+  remeasure()
 
   let mouseNDC: THREE.Vector2 | null = null
   let lensTarget = 0, lensAmt = 0
@@ -243,7 +280,7 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     camera.position.copy(camPos)
     camera.lookAt(lookPos)
     const fade = now == null ? 1 : Math.min(1, (now - readyAt) / 1100)
-    canvas.style.opacity = (fade * lerpKeys(RAIL.opacity, t)).toFixed(3)
+    canvas.style.opacity = (fade * lerpKeys(RAIL.keys.map((k) => k.opacity), t)).toFixed(3)
   }
 
   function frame(now: number) {
@@ -258,7 +295,7 @@ export async function initSplatRail(canvas: HTMLCanvasElement): Promise<void> {
     if (!active) { wasActive = false; return }
     /* masqué, le canvas a une taille nulle : les resize reçus entre-temps ont
        été ignorés, il faut donc remesurer en revenant sur l'accueil */
-    if (!wasActive) { wasActive = true; resize(true) }
+    if (!wasActive) { wasActive = true; resize(true); remeasure() }
 
     const t = lockT != null ? lockT : target
     if (cur < 0) cur = t

@@ -67,7 +67,7 @@ components/
   ThemeToggle.tsx         — NOX / LUX bichromie switch
   Reveals.tsx             — scroll-reveal system, shared by every route
   sections/               — Hero, Manifeste, CoreADN, Archive, Events, Contact, EmText
-  archive/                — ProjectCard, ArchiveIndex, MediaPlate
+  archive/                — ProjectCard, ArchiveIndex, MediaPlate, ArchiveTrack
   events/                 — EventRow
 lib/
   acide-engine.ts         — dot-grid GLSL engine
@@ -328,7 +328,8 @@ freeze "today" at build time and the section would silently rot.
 `#acid`, `#splat`, `.acid-veil` and `.flow` all sit in the root stacking context
 (`z-index: auto`, ordered by DOM). Only `.nav` (10), `.nav-sheet` (9), `.edge-ind`
 (40) and the cursor (99/100) are raised. Never add `isolation: isolate`,
-`will-change`, `transform`, or `z-index` to a wrapper containing blend-mode text.
+`will-change`, `transform`, `z-index`, or `position: sticky` / `fixed` to a wrapper
+containing blend-mode text — sticky and fixed always create a stacking context.
 
 ### 2. Reveal animations must not isolate blend text
 
@@ -348,11 +349,31 @@ scroll path — rAF is suspended in background tabs and cards would stay hidden.
 
 ### 4. Three.js / Spark are client-only
 
-Imported inside `useEffect` in `AcidCanvas` / `SplatCanvas`. The splat rail derives
-its position from `scrollY / scrollHeight`, so it works on any page length — no
-per-page configuration needed. The dot grid does not follow the scroll: it is pinned
+Imported inside `useEffect` in `AcidCanvas` / `SplatCanvas`. The splat rail carries
+one camera key per home section, **keyed by section `id`** (`RAIL.keys` in
+`lib/splat-rail.ts`), and reaches each key when that section is centred in the
+viewport — a pinned section reaches it when the pin starts. The anchors are measured
+from the DOM (re-measured on resize and whenever `body` changes size), so a section
+growing or shrinking never desynchronises the camera from the content. Adding,
+renaming or reordering a home section means editing `RAIL.keys` to match; a missing
+id is skipped. `?railp=0.5` locks the rail for framing, `window.__rail` exposes it.
+The dot grid does not follow the scroll: it is pinned
 to the viewport, centred, and framed by a margin of about one nav height on every
 side, each edge landing on a row of crosses.
+
+### 4b. Pinned chapters — `.pin` / `.pin-view`
+
+A pinned home section is `<section class="pin">` around a `.panel.pin-view`. The
+section is lengthened by `--pin` through a `::after` spacer (not padding — a sticky
+element only travels inside its parent's content box) and the `.pin-view` stays
+stuck to the viewport meanwhile. Because sticky creates a stacking context, **no
+blend-mode text may sit inside a `.pin-view`** — the section's `rule-head` switches
+to plain colour there, and the card track may use `transform` because nothing inside
+blends. `ArchiveTrack` is the only pin so far: it sets `--pin` to the track's
+overflow, caps the card size (`--card-max`) so the frame fits one screen, and falls
+back to native horizontal scroll when the frame cannot fit or under
+`prefers-reduced-motion` (where `.pin-view` is not sticky). With three projects
+nothing overflows and nothing pins.
 
 ### 5. The splat file
 
@@ -408,7 +429,9 @@ subpage unless it is `/`.
   padding — it is the first panel after a breadcrumb, which already clears the nav.
 - `Breadcrumb` sits *outside* the panel: `.panel` centres its content vertically, so
   a breadcrumb inside it would float mid-screen instead of sitting at the top.
-- `ProjectCard` is shared by the home Archive section and the `/archive` index.
+- `ProjectCard` is shared by the home Archive section and the `/archive` index. On
+  the home page the cards sit in `ArchiveTrack`, one row scrolled horizontally while
+  the section is pinned; `/archive` keeps the `.archive-grid`.
 - `EmText` renders an `emphasis` object (`before` / `em` / `after`) and owns the joining
   spaces — every heading that comes from the CMS goes through it.
 

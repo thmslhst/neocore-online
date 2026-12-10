@@ -577,6 +577,54 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
   column-gap: clamp(16px, 1.8vw, 26px);
   row-gap: 16px;
 }
+/* ---------- chapitre épinglé ----------
+   La section s'allonge de --pin (posé par ArchiveTrack) et son .pin-view reste
+   collé à l'écran pendant ce trajet. Un élément sticky est un contexte
+   d'empilement : le texte blend y serait isolé de la WebGL, il n'y en a donc
+   aucun dans un .pin-view — la tête de section y passe en couleur pleine. */
+/* l'allongement est un pseudo-élément et non un padding : un sticky reste
+   dans la boîte de contenu de son parent, le padding ne lui laisse aucune course */
+.pin { position: relative; }
+.pin::after { content: ''; display: block; height: var(--pin, 0px); }
+.pin-view { position: sticky; top: 0; overflow-x: clip; }
+@media (prefers-reduced-motion: reduce) {
+  .pin-view { position: relative; }
+}
+
+.flow .pin-view .rule-head :is(.lbl, .idx) {
+  mix-blend-mode: normal;
+  transition: opacity .7s cubic-bezier(.2,.65,.25,1);
+}
+.flow .pin-view .rule-head .lbl,
+.anim:not(.still) .pin-view .rule-head .lbl { color: var(--fg-strong) !important; }
+.flow .pin-view .rule-head .idx,
+.anim:not(.still) .pin-view .rule-head .idx { color: var(--fg-dim) !important; }
+.anim:not(.still) .pin-view .reveal:not(.in) .rule-head :is(.lbl, .idx) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .anim .pin-view .rule-head :is(.lbl, .idx) { opacity: 1 !important; transition: none; }
+}
+
+/* Trois cartes remplissent exactement la largeur : avec trois projets rien ne
+   déborde, rien ne s'épingle, et la section reste celle d'avant. */
+.archive-track {
+  --track-gap: clamp(16px, 1.8vw, 26px);
+  display: flex;
+  gap: var(--track-gap);
+}
+.archive-track > .project { flex: 0 0 min(calc((100% - 2 * var(--track-gap)) / 3), var(--card-max, 100%)); }
+/* le cadre épinglé n'a qu'un écran : moins d'air autour, des cartes plus grandes */
+.panel.pin-view {
+  padding-top: clamp(76px, 11vh, 120px);
+  padding-bottom: clamp(28px, 5vh, 64px);
+}
+#archive .pin-view .ghost-link { margin-top: clamp(24px, 4vh, 48px); }
+.archive-track[data-mode='native'] {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.archive-track[data-mode='native'] > .project { scroll-snap-align: start; }
+
 .project { text-decoration: none; color: inherit; grid-row: span 2; display: grid; grid-template-rows: subgrid; }
 .visual {
   position: relative;
@@ -1422,6 +1470,7 @@ body[data-mode="dark"] .display .em {
 @media (max-width: 1080px) {
   :root { --display-maxw: 100%; }
   .archive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .archive-track > .project { flex-basis: min(calc((100% - var(--track-gap)) / 2), var(--card-max, 100%)); }
   .manifeste-row, .contact-grid { grid-template-columns: minmax(0, 1fr); }
   .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pp-row { grid-template-columns: minmax(0, 1fr); gap: clamp(30px, 5vh, 56px); }
@@ -1464,6 +1513,8 @@ body[data-mode="dark"] .display .em {
 
   /* archive : la vignette respire davantage en pleine largeur */
   .archive-grid { row-gap: clamp(34px, 6vh, 52px); }
+  /* la carte suivante dépasse du bord : la piste se lit comme une piste */
+  .archive-track > .project { flex-basis: min(84%, var(--card-max, 100%)); }
   .project .visual { aspect-ratio: 3 / 2; }
   .project .visual-thumb { top: 12%; left: 12%; width: 76%; height: 76%; }
   .project.plate .visual { aspect-ratio: 4 / 3; }

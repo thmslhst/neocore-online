@@ -7,8 +7,8 @@ import { Contact } from '@/components/sections/Contact'
 import { ScrollCue } from '@/components/ScrollCue'
 import { getEvents, getHome, getProjects } from '@/lib/sanity/queries'
 
-/* L'ordre des sections et les valeurs data-prog restent en dur : ils pilotent le
-   rail de caméra du splat et les indicateurs de bord. */
+/* L'ordre des sections reste en dur : le rail de caméra du splat
+   (lib/splat-rail.ts) porte une clé par id de section, dans cet ordre. */
 export default async function Home() {
   const [home, projects, events] = await Promise.all([getHome(), getProjects(), getEvents()])
 

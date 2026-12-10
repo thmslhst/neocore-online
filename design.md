@@ -142,7 +142,7 @@ group below it. Miss the second and the element pops in instead of fading.
 
 The `#acid` canvas, `#splat` canvas, `.acid-veil`, and `.flow` all share the root stacking context (`z-index: auto`, ordered by DOM). This is what allows `mix-blend-mode: difference` on `.flow` text to composite against the canvases behind it.
 
-**Never add** `isolation: isolate`, `will-change`, `transform`, or `z-index` to any wrapper div that contains blend-mode text. Only `.nav` has an explicit `z-index: 10` (above the canvases, acceptable because nav text is not blend-mode).
+**Never add** `isolation: isolate`, `will-change`, `transform`, `z-index`, or `position: sticky` / `fixed` to any wrapper div that contains blend-mode text — sticky and fixed always create a stacking context (a fixed or sticky *leaf* that carries the blend itself is fine). Only `.nav` has an explicit `z-index: 10` (above the canvases, acceptable because nav text is not blend-mode).
 
 ---
 
@@ -175,7 +175,7 @@ Default (no attribute): inherits `:root` values.
 Every section follows this pattern:
 
 ```tsx
-<section className="panel" id="…" data-prog="…" data-screen-label="…">
+<section className="panel" id="…" data-screen-label="…">
   <div className="wrap">
     <p className="rule-head reveal">
       <span className="lbl">Section Name</span>
@@ -187,7 +187,9 @@ Every section follows this pattern:
 </section>
 ```
 
-`data-prog` is the scroll progress value `[0, 1]` at which the camera rail reaches this section.
+The `id` is what the camera rail keys on (`RAIL.keys` in `lib/splat-rail.ts`): the camera reaches a section's key when the section is centred.
+
+**Pinned variant — Archive:** `<section className="pin">` wraps a `.panel.pin-view` that sticks to the viewport while the section scrolls by `--pin`. The pinned frame is a stacking context, so it holds no blend-mode text: its `rule-head` is plain colour (`.lbl` in `--fg-strong`, `.idx` in `--fg-dim`, opacity fade), like the plate captions. Its vertical padding is tighter than `.panel` — the frame has a single screen to hold the heading, the card row and the link.
 
 **Exception — Manifeste:** uses a `blockquote.display.h-lg` as the primary statement instead of an `h2`. The blockquote IS the section's content; the sub-headings (Vision, Mission) are `h3`.
 
@@ -239,6 +241,12 @@ bottom margin, both aligned on the image's left edge, and the year (`.plate-year
 set vertically in the right margin. These sit inside `.visual`, which fades on opacity,
 so they are plain colour (`--fg-strong`), **not** blend-mode — which is also why the
 blend selectors target `.p-meta h3` rather than `.project h3`.
+
+The home cards run in a single row, `.archive-track`: three to a width on desktop, two
+below 1080px, 84% on phones so the next card shows at the edge. With more cards than
+fit, the section pins and the vertical scroll slides the row. They also pick up the
+`margin-top` of the project page's `.plate` rule, through their own `plate` class —
+it is the gap between the heading and the row.
 
 ### `.visual` — the lab frame
 

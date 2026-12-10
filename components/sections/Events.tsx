@@ -8,7 +8,7 @@ export function Events({ home, events }: { home: Home; events: EventEntry[] }) {
   const latest = latestEvents(events, 6)
 
   return (
-    <section className="panel" id="events" data-prog="0.85" data-screen-label="Events">
+    <section className="panel" id="events" data-screen-label="Events">
       <div className="wrap">
         <div className="events-head reveal">
           <p className="rule-head"><span className="lbl">{home.eventsLabel}</span><span className="idx">04</span></p>

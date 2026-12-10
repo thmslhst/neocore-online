@@ -3,7 +3,7 @@ import type { Home } from '@/lib/sanity/queries'
 
 export function Manifeste({ home }: { home: Home }) {
   return (
-    <section className="panel" id="manifeste" data-prog="0.28" data-screen-label="Manifeste">
+    <section className="panel" id="manifeste" data-screen-label="Manifeste">
       <div className="wrap">
         <p className="rule-head reveal"><span className="lbl">{home.manifesteLabel}</span><span className="idx">01</span></p>
         <blockquote className="display h-lg manifeste-q reveal d1">

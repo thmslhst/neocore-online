@@ -1,6 +1,6 @@
 export function Hero({ line1, line2 }: { line1?: string; line2?: string }) {
   return (
-    <section className="panel" id="hero" data-prog="0" data-screen-label="Accueil">
+    <section className="panel" id="hero" data-screen-label="Accueil">
       <div className="wrap">
         {line1 || line2 ? (
           <div className="hero-center">
