@@ -69,8 +69,9 @@ export async function getEvents(): Promise<{ dated: EventEntry[]; loose: EventEn
 export type Emphasis = { before?: string; em?: string; after?: string }
 
 export type Home = {
-  heroLine1: string
-  heroLine2: string
+  heroShowTitle?: boolean
+  heroLine1?: string
+  heroLine2?: string
   manifesteLabel: string
   manifesteQuote: Emphasis
   manifesteLede: string

@@ -14,18 +14,26 @@ export const home = defineType({
   ],
   fields: [
     defineField({
+      name: 'heroShowTitle',
+      title: 'Afficher le titre',
+      type: 'boolean',
+      group: 'hero',
+      initialValue: true,
+      description: "Décocher pour ne laisser que l'image. Une ligne laissée vide n'est pas affichée non plus.",
+    }),
+    defineField({
       name: 'heroLine1',
       title: 'Première ligne',
       type: 'string',
       group: 'hero',
-      validation: (r) => r.required(),
+      hidden: ({ parent }) => parent?.heroShowTitle === false,
     }),
     defineField({
       name: 'heroLine2',
       title: 'Seconde ligne (en accent)',
       type: 'string',
       group: 'hero',
-      validation: (r) => r.required(),
+      hidden: ({ parent }) => parent?.heroShowTitle === false,
     }),
 
     defineField({ name: 'manifesteLabel', title: 'Intitulé de section', type: 'string', group: 'manifeste' }),

@@ -14,7 +14,10 @@ export default async function Home() {
   return (
     <>
       <main className="flow">
-        <Hero line1={home.heroLine1} line2={home.heroLine2} />
+        <Hero
+          line1={home.heroShowTitle === false ? undefined : home.heroLine1}
+          line2={home.heroShowTitle === false ? undefined : home.heroLine2}
+        />
         <Manifeste home={home} />
         <CoreADN home={home} />
         <Archive home={home} projects={projects} />
