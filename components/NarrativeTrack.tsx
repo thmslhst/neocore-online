@@ -3,7 +3,11 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 /* part de chaque trajet où la station reste immobile sur la ligne de lecture,
    de chaque côté : le récit marque un temps avant de passer à la suivante */
-const DWELL = 0.18
+const DWELL = 0.12
+
+/* opacité d'une station à une largeur de station (ou plus) de la ligne de
+   lecture ; elle s'allume à mesure qu'elle s'en approche */
+const DIM = 0.26
 
 /* scroll minimal par station, en hauteurs d'écran : sur téléphone une station
    ne fait que la largeur de l'écran, elle passerait en un coup de pouce */
@@ -25,6 +29,9 @@ function contentHeight(el: HTMLElement) {
    trajet de la piste, son cadre reste collé à l'écran, et le scroll vertical
    fait passer les stations une à une sur la ligne de lecture. La tête arrive
    seule : la première station n'entre qu'une fois la section épinglée.
+   Le mouvement et l'opacité suivent le scroll, à vitesse égale sur chaque
+   trajet : c'est l'entrée de la station, le reveal en fondu n'y joue pas —
+   arrivé au milieu d'un trajet, il ferait surgir la station en plein écran.
    Le cadre porte lui-même le mix-blend-mode : tout ce qu'il contient se
    compose dans son groupe, d'où le droit au transform sur la piste et à
    l'opacity sur les stations — interdits partout ailleurs autour du texte blend.
@@ -49,13 +56,7 @@ export function NarrativeTrack({ children }: { children: ReactNode }) {
     let top = 0
     let ys: number[] = []
     let xs: number[] = []
-    let on = -1
-
-    function setOn(next: number) {
-      if (next === on) return
-      on = next
-      steps.forEach((el, i) => el.toggleAttribute('data-on', i === next))
-    }
+    let slide = 1
 
     /* écrit dans l'événement scroll lui-même : une frame de retard se verrait */
     function apply() {
@@ -66,7 +67,10 @@ export function NarrativeTrack({ children }: { children: ReactNode }) {
       const e = ease((s - ys[i]) / (ys[i + 1] - ys[i]))
       const x = xs[i] + e * (xs[i + 1] - xs[i])
       track!.style.transform = x ? `translate3d(${(-x).toFixed(1)}px, 0, 0)` : ''
-      setOn(Math.round(i + e) - 1)
+      steps.forEach((el, j) => {
+        const near = Math.max(0, 1 - Math.abs(xs[j + 1] - x) / slide)
+        el.style.opacity = (DIM + (1 - DIM) * near).toFixed(3)
+      })
     }
 
     function measure() {
@@ -81,24 +85,23 @@ export function NarrativeTrack({ children }: { children: ReactNode }) {
         section!.style.removeProperty('--pin')
         ys = []
         xs = []
-        on = -1
-        for (const el of steps) { el.removeAttribute('data-on'); delete el.dataset.pinY }
+        for (const el of steps) { el.style.removeProperty('opacity'); delete el.dataset.pinY }
         return
       }
 
+      for (const el of steps) el.classList.add('in')
       const at = steps.map((el) => el.offsetLeft - steps[0].offsetLeft)
-      const slide = steps[0].offsetWidth
+      slide = steps[0].offsetWidth || 1
       /* px de scroll par px de piste — 100svh et non innerHeight : stable
          quand la barre d'URL se replie */
       const k = Math.max(1, (frame!.clientHeight * MIN_STEP_SCROLL) / slide)
       /* hors champ à droite, losange de l'index compris */
       const away = frame!.clientWidth - track!.offsetLeft + 24
       xs = [-away, ...at]
-      ys = [0, ...at.map((x) => (slide + x) * k)]
+      ys = xs.map((x) => (x + away) * k)
       section!.style.setProperty('--pin', `${Math.round(ys[ys.length - 1])}px`)
       top = section!.getBoundingClientRect().top + window.scrollY
       steps.forEach((el, i) => { el.dataset.pinY = String(Math.round(top + ys[i + 1])) })
-      on = -1
       apply()
     }
 

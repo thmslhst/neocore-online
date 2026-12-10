@@ -551,10 +551,6 @@ body:has(.nav-sheet[data-open="true"]) .scroll-cue,
   flex: 0 0 calc(100% - var(--peek));
   grid-template-columns: minmax(0, 34rem);
 }
-.anim .narr .pillar {
-  transition: top .8s cubic-bezier(.2,.65,.25,1), opacity .6s cubic-bezier(.2,.65,.25,1);
-}
-.narr[data-mode='pinned'] .pillar:not([data-on]) { opacity: .26; }
 
 .narr[data-mode='stack'] { height: auto; }
 .narr[data-mode='stack'] .narr-frame { position: relative; height: auto; }

@@ -424,8 +424,10 @@ sideways: each station is a slide of `100% - --peek` wide, so the next one shows
 the right edge, and the track holds still on each station for a moment (`DWELL`)
 before moving on. The first stop is empty — the track starts off-screen to the
 right, so the heading arrives alone and the first station only slides in once the
-section is pinned and the visitor scrolls on. The station being read carries `data-on`; the others drop to low
-opacity.
+section is pinned and the visitor scrolls on. Every leg of the track (the entrance
+included) covers its distance at the same scroll rate, and each station's opacity is
+set from its distance to the reading line (`.26` a slide away, `1` on it) — both
+follow the scroll, nothing is timed.
 
 Unlike `.pin`, there is **one** layer, and it carries `mix-blend-mode: difference`
 itself — a sticky leaf that blends as a whole. Everything inside it composites in
@@ -437,8 +439,8 @@ piled vertically, one per `80svh`) under `prefers-reduced-motion` or when the
 tallest station does not fit under the head. The CSS default is the pinned layout,
 so the first paint already has the right shape. A station's scroll length is its
 slide width, but never less than `0.75` screen — on a phone a slide is barely a
-thumb's flick. `Reveals` reveals a pinned station when it enters from the right,
-not when its section enters.
+thumb's flick. A pinned station gets `.in` straight away: the slide is its entrance,
+and the reveal's colour fade, started mid-screen, would make it pop in.
 
 ### 5. The splat file
 
