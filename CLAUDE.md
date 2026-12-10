@@ -382,8 +382,7 @@ coordinates are world space — the comment above
 `?railp=0.5` locks the rail for framing, `window.__rail` exposes it (`lock`,
 `renderAt`, `set`).
 The dot grid does not follow the scroll: it is pinned
-to the viewport, centred, and framed by a margin of about one nav height on every
-side, each edge landing on a row of crosses.
+to the viewport, centred, and runs edge to edge, faint enough to read as texture.
 
 ### 4b. Pinned chapters — `.pin` / `.pin-head` / `.pin-view`
 

@@ -10,10 +10,6 @@ const FRAG = /* glsl */ `
   uniform float uRadius;
   uniform float uStrength;
   uniform vec2  uOrigin;
-  uniform float uArm;
-  uniform float uThick;
-  uniform vec2  uLimit;
-  uniform vec2  uPhase;
   uniform vec3  uInk;
   uniform vec3  uPrimary;
   uniform float uInkA;
@@ -21,10 +17,6 @@ const FRAG = /* glsl */ `
 
   vec2 cellOffset(vec2 coord, float spacing) {
     return abs(fract(coord / spacing - 0.5) - 0.5) * spacing;
-  }
-
-  float band(float d, float hw, float w) {
-    return clamp((hw - d) / w + 0.5, 0.0, 1.0);
   }
 
   void main() {
@@ -41,20 +33,11 @@ const FRAG = /* glsl */ `
 
     float w = max(max(fwidth(q.x), fwidth(q.y)), 1.0);
 
-    vec2  gm = cellOffset(q - uPhase, uCell);
-    float minor = 1.0 - smoothstep(1.5, 1.5 + w, length(gm));
+    vec2  gm = cellOffset(q, uCell);
+    float dot = 1.0 - smoothstep(1.5, 1.5 + w, length(gm));
 
-    vec2  gM = cellOffset(q - uPhase, uCell * 4.0);
-    float h  = uThick * 0.5;
-    float crs = max(
-      band(gM.x, h, w) * band(gM.y, uArm, w),
-      band(gM.y, h, w) * band(gM.x, uArm, w)
-    );
-
-    if (max(gM.x, gM.y) < uCell * 0.5) minor = 0.0;
-
-    float a = max(uInkA * minor, uMajA * crs);
-    if (any(greaterThan(abs(q), uLimit + uArm + w))) a = 0.0;
+    vec2  gM = cellOffset(q, uCell * 4.0);
+    float a  = dot * (max(gM.x, gM.y) < uCell * 0.5 ? uMajA : uInkA);
 
     vec3 col = uInk;
 
@@ -97,14 +80,10 @@ export function createAcid(canvas: HTMLCanvasElement): AcidEngine {
     uRadius:   { value: 220 },
     uStrength: { value: 1 },
     uOrigin:   { value: new THREE.Vector2(0, 0) },
-    uArm:      { value: 4.5 },
-    uThick:    { value: 1 },
-    uLimit:    { value: new THREE.Vector2(1e6, 1e6) },
-    uPhase:    { value: new THREE.Vector2(0, 0) },
     uInk:      { value: hexToVec3('#121519') },
     uPrimary:  { value: hexToVec3('#6a6692') },
-    uInkA:     { value: 0.08 },
-    uMajA:     { value: 0.18 },
+    uInkA:     { value: 0.045 },
+    uMajA:     { value: 0.1 },
   }
 
   const quad = new THREE.Mesh(
@@ -124,37 +103,21 @@ export function createAcid(canvas: HTMLCanvasElement): AcidEngine {
   function applyMode() {
     if (mode === 'light') {
       uniforms.uInk.value = hexToVec3('#121519')
-      uniforms.uInkA.value = 0.08
-      uniforms.uMajA.value = 0.18
+      uniforms.uInkA.value = 0.045
+      uniforms.uMajA.value = 0.1
     } else {
       uniforms.uInk.value = hexToVec3('#e8ece6')
-      uniforms.uInkA.value = 0.07
-      uniforms.uMajA.value = 0.16
+      uniforms.uInkA.value = 0.04
+      uniforms.uMajA.value = 0.09
     }
   }
 
   function applyParams() {
-    /* Pas et trait en pixels physiques entiers, grille centrée sur le viewport :
-       marges symétriques et traits nets, sans demi-pixel. Un trait
-       d'épaisseur impaire se centre sur un pixel (.5), une paire sur une arête. */
-    const thick = Math.max(1, Math.round(dpr))
+    /* Pas en pixels physiques entiers et points centrés sur un pixel (.5) :
+       chaque point tombe sur la même trame et garde la même forme. */
     uniforms.uCell.value = Math.round((22 / Math.max(0.2, params.lines)) * dpr)
-    uniforms.uThick.value = thick
-    uniforms.uArm.value = Math.round(3 * dpr) + thick * 0.5
     const res = uniforms.uRes.value
-    const snap = thick % 2 ? 0.5 : 0
-    /* Cadre : la grille s'arrête à au moins une hauteur de nav des quatre bords, sur
-       une rangée de croix. Pour garder des marges opposées identiques sans les
-       gonfler d'une cellule majeure entière, chaque axe s'arrête à un multiple d'une
-       demi-cellule : si ce multiple est impair, les croix sont décalées d'une
-       demi-cellule et le centre de l'écran tombe entre deux croix. */
-    const half = uniforms.uCell.value * 2
-    const navH = (document.querySelector('.nav')?.getBoundingClientRect().height ?? 0) * dpr
-    const fit = (size: number) => Math.max(0, Math.floor((size / 2 - navH) / half))
-    const nx = fit(res.x), ny = fit(res.y)
-    uniforms.uLimit.value.set(nx * half, ny * half)
-    uniforms.uPhase.value.set((nx % 2) * half, (ny % 2) * half)
-    uniforms.uOrigin.value.set(Math.floor(res.x / 2) + snap, Math.floor(res.y / 2) + snap)
+    uniforms.uOrigin.value.set(Math.floor(res.x / 2) + 0.5, Math.floor(res.y / 2) + 0.5)
     uniforms.uRadius.value = 220 * params.radius * dpr
     uniforms.uStrength.value = params.strength
   }
