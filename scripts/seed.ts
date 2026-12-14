@@ -228,7 +228,7 @@ async function seedFixtures() {
 
 async function clearFixtures() {
   refuseProduction()
-  const ids = await client.fetch<string[]>(`*[_type == "project" && _id in path("fixture-*")]._id`)
+  const ids = await client.fetch<string[]>(`*[_type == "project" && string::startsWith(_id, "fixture-")]._id`)
   const tx = client.transaction()
   for (const id of ids) tx.delete(id)
   await tx.commit()
